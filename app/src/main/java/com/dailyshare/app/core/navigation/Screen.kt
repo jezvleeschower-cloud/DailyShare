@@ -1,0 +1,22 @@
+package com.dailyshare.app.core.navigation
+
+sealed class Screen(val route: String) {
+    // Auth & Onboarding flow
+    data object Welcome : Screen("welcome")
+    data object SignIn : Screen("sign_in")
+    data object AccountType : Screen("account_type")
+    data object CreateAccount : Screen("create_account")
+    data object CreateFamily : Screen("create_family")
+    data object JoinFamily : Screen("join_family")
+
+    // Main App Tabs
+    data object Timeline : Screen("timeline")
+    data object Calendar : Screen("calendar")
+    data object FamilyHub : Screen("family_hub")
+    data object FamilyGroup : Screen("family_group")
+
+    // Editors
+    data object EntryEditor : Screen("entry_editor?isTask={isTask}") {
+        fun createRoute(isTask: Boolean = false) = "entry_editor?isTask=$isTask"
+    }
+}

@@ -1,0 +1,114 @@
+package com.dailyshare.app.core.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
+import com.dailyshare.app.features.auth.presentation.screens.CreateAccountScreen
+import com.dailyshare.app.features.auth.presentation.screens.SignInScreen
+import com.dailyshare.app.features.auth.presentation.screens.WelcomeScreen
+import com.dailyshare.app.features.calendar.presentation.screens.CalendarScreen
+import com.dailyshare.app.features.entry_editor.presentation.screens.EntryEditorScreen
+import com.dailyshare.app.features.family_group.presentation.screens.FamilyGroupScreen
+import com.dailyshare.app.features.family_hub.presentation.screens.FamilyHubScreen
+import com.dailyshare.app.features.onboarding.presentation.screens.AccountTypeScreen
+import com.dailyshare.app.features.onboarding.presentation.screens.CreateFamilyScreen
+import com.dailyshare.app.features.onboarding.presentation.screens.JoinFamilyScreen
+import com.dailyshare.app.features.timeline.presentation.screens.TimelineScreen
+
+@Composable
+fun AppNavHost(
+    navController: NavHostController,
+    modifier: Modifier = Modifier
+) {
+    NavHost(
+        navController = navController,
+        startDestination = Screen.Welcome.route,
+        modifier = modifier
+    ) {
+        composable(Screen.Welcome.route) {
+            WelcomeScreen(
+                onCreateAccount = { navController.navigate(Screen.AccountType.route) },
+                onSignIn = { navController.navigate(Screen.SignIn.route) }
+            )
+        }
+        composable(Screen.SignIn.route) {
+            SignInScreen(
+                onBack = { navController.popBackStack() },
+                onSignedIn = {
+                    navController.navigate(Screen.Timeline.route) {
+                        popUpTo(Screen.Welcome.route) { inclusive = true }
+                    }
+                },
+                onJoinWithCode = { navController.navigate(Screen.JoinFamily.route) },
+                onCreateAccount = { navController.navigate(Screen.AccountType.route) }
+            )
+        }
+        composable(Screen.AccountType.route) {
+            AccountTypeScreen(
+                onBack = { navController.popBackStack() },
+                onContinue = { navController.navigate(Screen.CreateAccount.route) }
+            )
+        }
+        composable(Screen.CreateAccount.route) {
+            CreateAccountScreen(
+                onBack = { navController.popBackStack() },
+                onAccountCreated = { navController.navigate(Screen.CreateFamily.route) },
+                onSignIn = { navController.navigate(Screen.SignIn.route) }
+            )
+        }
+        composable(Screen.CreateFamily.route) {
+            CreateFamilyScreen(
+                onBack = { navController.popBackStack() },
+                onFamilyCreated = {
+                    navController.navigate(Screen.Timeline.route) {
+                        popUpTo(Screen.Welcome.route) { inclusive = true }
+                    }
+                }
+            )
+        }
+        composable(Screen.JoinFamily.route) {
+            JoinFamilyScreen(
+                onBack = { navController.popBackStack() },
+                onJoinedOrSkipped = {
+                    navController.navigate(Screen.Timeline.route) {
+                        popUpTo(Screen.Welcome.route) { inclusive = true }
+                    }
+                }
+            )
+        }
+        composable(Screen.Timeline.route) {
+            TimelineScreen(
+                onAddEntry = { navController.navigate(Screen.EntryEditor.createRoute(isTask = false)) }
+            )
+        }
+        composable(Screen.Calendar.route) {
+            CalendarScreen()
+        }
+        composable(Screen.FamilyHub.route) {
+            FamilyHubScreen(
+                onAddTaskOrEntry = { navController.navigate(Screen.EntryEditor.createRoute(isTask = true)) },
+                onOpenFamilyGroup = { navController.navigate(Screen.FamilyGroup.route) }
+            )
+        }
+        composable(Screen.FamilyGroup.route) {
+            FamilyGroupScreen(
+                onBack = { navController.popBackStack() }
+            )
+        }
+        composable(
+            route = Screen.EntryEditor.route,
+            arguments = listOf(navArgument("isTask") { type = NavType.BoolType; defaultValue = false })
+        ) { backStackEntry ->
+            val isTask = backStackEntry.arguments?.getBoolean("isTask") ?: false
+            EntryEditorScreen(
+                isTaskMode = isTask,
+                onBack = { navController.popBackStack() },
+                onSaved = { navController.popBackStack() }
+            )
+        }
+    }
+}

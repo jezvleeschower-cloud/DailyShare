@@ -1,0 +1,21 @@
+package com.dailyshare.app.core.hardware.camera.data
+
+import com.dailyshare.app.core.hardware.camera.domain.CameraRepository
+import com.dailyshare.app.core.hardware.camera.domain.model.PhotoCaptureModel
+import com.dailyshare.app.core.hardware.gps.domain.GpsRepository
+import java.time.OffsetDateTime
+import javax.inject.Inject
+
+class CameraRepositoryImpl @Inject constructor(
+    private val gpsRepository: GpsRepository
+) : CameraRepository {
+    override suspend fun capturePhotoWithLocation(): Result<PhotoCaptureModel> = runCatching {
+        val location = gpsRepository.getCurrentLocation().getOrNull()
+        // TODO: Conectar con ActivityResultContracts.TakePicture / CameraX
+        PhotoCaptureModel(
+            localUri = "",
+            capturedAtIso = OffsetDateTime.now().toString(),
+            location = location
+        )
+    }
+}
