@@ -1,0 +1,48 @@
+package com.dailyshare.app.features.family_group.data.repositories
+
+import com.dailyshare.app.features.family_group.data.datasources.remote.api.FamilyGroupApi
+import com.dailyshare.app.features.family_group.data.datasources.remote.mapper.toApiValue
+import com.dailyshare.app.features.family_group.data.datasources.remote.mapper.toDomain
+import com.dailyshare.app.features.family_group.data.datasources.remote.models.InviteMemberRequest
+import com.dailyshare.app.features.family_group.data.datasources.remote.models.UpdateMemberRequest
+import com.dailyshare.app.features.family_group.domain.entities.Family
+import com.dailyshare.app.features.family_group.domain.entities.FamilyRole
+import com.dailyshare.app.features.family_group.domain.repositories.FamilyGroupRepository
+import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
+
+class FamilyGroupRepositoryImpl @Inject constructor(
+    private val api: FamilyGroupApi,
+) : FamilyGroupRepository {
+
+    override suspend fun getFamily(familyId: String): Result<Family> =
+        safeCall { api.getFamily(familyId).toDomain() }
+
+    override suspend fun inviteMember(familyId: String, email: String): Result<Unit> =
+        safeCall { api.inviteMember(familyId, InviteMemberRequest(email)) }
+
+    override suspend fun updateMember(
+        familyId: String,
+        memberUserId: String,
+        isSharingEnabled: Boolean?,
+        role: FamilyRole?,
+    ): Result<Unit> = safeCall {
+        api.updateMember(
+            familyId = familyId,
+            memberUserId = memberUserId,
+            request = UpdateMemberRequest(
+                isSharingEnabled = isSharingEnabled,
+                role = role?.toApiValue(),
+            ),
+        )
+    }
+
+    // runCatching would swallow CancellationException and break coroutine cancellation.
+    private inline fun <T> safeCall(block: () -> T): Result<T> = try {
+        Result.success(block())
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+}
