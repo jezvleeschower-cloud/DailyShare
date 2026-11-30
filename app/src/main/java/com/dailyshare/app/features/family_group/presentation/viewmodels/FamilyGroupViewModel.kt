@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.dailyshare.app.features.family_group.domain.entities.FamilyMember
 import com.dailyshare.app.features.family_group.domain.entities.FamilyRole
 import com.dailyshare.app.features.family_group.domain.usecases.ChangeMemberRoleUseCase
+import com.dailyshare.app.features.family_group.domain.usecases.GetActiveFamilyIdUseCase
 import com.dailyshare.app.features.family_group.domain.usecases.GetFamilyUseCase
 import com.dailyshare.app.features.family_group.domain.usecases.InviteMemberUseCase
 import com.dailyshare.app.features.family_group.domain.usecases.ToggleMemberSharingUseCase
@@ -22,14 +23,15 @@ import javax.inject.Inject
 @HiltViewModel
 class FamilyGroupViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
+    private val getActiveFamilyId: GetActiveFamilyIdUseCase,
     private val getFamily: GetFamilyUseCase,
     private val inviteMember: InviteMemberUseCase,
     private val toggleMemberSharing: ToggleMemberSharingUseCase,
     private val changeMemberRole: ChangeMemberRoleUseCase,
 ) : ViewModel() {
 
-    // Provided by the navigation route argument "familyId" (see Screen.kt).
-    private val familyId: String = checkNotNull(savedStateHandle[FAMILY_ID_ARG])
+    // The tab routes carry no argument, so fall back to the user's active family.
+    private var familyId: String? = savedStateHandle.get<String>(FAMILY_ID_ARG)
 
     private val _uiState = MutableStateFlow<FamilyGroupUiState>(FamilyGroupUiState.Loading)
     val uiState: StateFlow<FamilyGroupUiState> = _uiState.asStateFlow()
@@ -45,17 +47,20 @@ class FamilyGroupViewModel @Inject constructor(
     fun loadFamily(showLoading: Boolean = true) {
         viewModelScope.launch {
             if (showLoading) _uiState.value = FamilyGroupUiState.Loading
-            getFamily(familyId).fold(
+            val id = familyId
+                ?: getActiveFamilyId().getOrElse { return@launch showError(it) }.also { familyId = it }
+            getFamily(id).fold(
                 onSuccess = { _uiState.value = FamilyGroupUiState.Success(it) },
-                onFailure = { _uiState.value = FamilyGroupUiState.Error(it.message ?: GENERIC_ERROR) },
+                onFailure = { showError(it) },
             )
         }
     }
 
     fun onInviteMember(email: String) {
+        val id = familyId ?: return
         if (!isCurrentUserLeader()) return
         viewModelScope.launch {
-            inviteMember(familyId, email).fold(
+            inviteMember(id, email).fold(
                 onSuccess = { _messages.emit("Invitation sent") },
                 onFailure = { _messages.emit(it.message ?: GENERIC_ERROR) },
             )
@@ -63,9 +68,10 @@ class FamilyGroupViewModel @Inject constructor(
     }
 
     fun onToggleSharing(member: FamilyMember, enabled: Boolean) {
+        val id = familyId ?: return
         if (!isCurrentUserLeader()) return
         viewModelScope.launch {
-            toggleMemberSharing(familyId, member.userId, enabled).fold(
+            toggleMemberSharing(id, member.userId, enabled).fold(
                 onSuccess = { loadFamily(showLoading = false) },
                 onFailure = { _messages.emit(it.message ?: GENERIC_ERROR) },
             )
@@ -73,13 +79,18 @@ class FamilyGroupViewModel @Inject constructor(
     }
 
     fun onChangeRole(member: FamilyMember, role: FamilyRole) {
+        val id = familyId ?: return
         if (!isCurrentUserLeader()) return
         viewModelScope.launch {
-            changeMemberRole(familyId, member.userId, role).fold(
+            changeMemberRole(id, member.userId, role).fold(
                 onSuccess = { loadFamily(showLoading = false) },
                 onFailure = { _messages.emit(it.message ?: GENERIC_ERROR) },
             )
         }
+    }
+
+    private fun showError(error: Throwable) {
+        _uiState.value = FamilyGroupUiState.Error(error.message ?: GENERIC_ERROR)
     }
 
     // Client-side guard for UX only; the server enforces the real permission (403).

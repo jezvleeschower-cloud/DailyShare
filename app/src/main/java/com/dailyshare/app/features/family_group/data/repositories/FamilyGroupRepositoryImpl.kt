@@ -15,6 +15,9 @@ class FamilyGroupRepositoryImpl @Inject constructor(
     private val api: FamilyGroupApi,
 ) : FamilyGroupRepository {
 
+    override suspend fun getActiveFamilyId(): Result<String?> =
+        safeCall { api.getMe().families.orEmpty().firstOrNull()?.id }
+
     override suspend fun getFamily(familyId: String): Result<Family> =
         safeCall { api.getFamily(familyId).toDomain() }
 

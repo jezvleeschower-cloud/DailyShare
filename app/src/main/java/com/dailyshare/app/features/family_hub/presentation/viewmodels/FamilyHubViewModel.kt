@@ -3,6 +3,7 @@ package com.dailyshare.app.features.family_hub.presentation.viewmodels
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dailyshare.app.features.family_group.domain.usecases.GetActiveFamilyIdUseCase
 import com.dailyshare.app.features.family_group.domain.usecases.GetFamilyUseCase
 import com.dailyshare.app.features.family_hub.domain.entities.HubTask
 import com.dailyshare.app.features.family_hub.domain.usecases.GetFamilyHubUseCase
@@ -25,13 +26,14 @@ import javax.inject.Inject
 @HiltViewModel
 class FamilyHubViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
+    private val getActiveFamilyId: GetActiveFamilyIdUseCase,
     private val getFamilyHub: GetFamilyHubUseCase,
     private val getFamily: GetFamilyUseCase,
     private val setTaskCompleted: SetTaskCompletedUseCase,
 ) : ViewModel() {
 
-    // Provided by the navigation route argument "familyId" (see Screen.kt).
-    private val familyId: String = checkNotNull(savedStateHandle[FAMILY_ID_ARG])
+    // The tab routes carry no argument, so fall back to the user's active family.
+    private var familyId: String? = savedStateHandle.get<String>(FAMILY_ID_ARG)
     private val date: String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
     private val _uiState = MutableStateFlow<FamilyHubUiState>(FamilyHubUiState.Loading)
@@ -55,8 +57,9 @@ class FamilyHubViewModel @Inject constructor(
 
     // The server enforces who may complete a task (403 is shown as a message).
     fun onToggleTask(task: HubTask, completed: Boolean) {
+        val id = familyId ?: return
         viewModelScope.launch {
-            setTaskCompleted(familyId, task.id, completed).fold(
+            setTaskCompleted(id, task.id, completed).fold(
                 onSuccess = { refreshHub() },
                 onFailure = { _messages.emit(it.message ?: GENERIC_ERROR) },
             )
@@ -66,10 +69,12 @@ class FamilyHubViewModel @Inject constructor(
     private fun load() {
         viewModelScope.launch {
             _uiState.value = FamilyHubUiState.Loading
-            val members = getFamily(familyId)
+            val id = familyId
+                ?: getActiveFamilyId().getOrElse { return@launch showError(it) }.also { familyId = it }
+            val members = getFamily(id)
                 .getOrElse { return@launch showError(it) }
                 .members
-            val hub = getFamilyHub(familyId, date, null)
+            val hub = getFamilyHub(id, date, null)
                 .getOrElse { return@launch showError(it) }
             _uiState.value = FamilyHubUiState.Success(
                 date = date,
@@ -82,10 +87,11 @@ class FamilyHubViewModel @Inject constructor(
 
     // Cancels the previous request so a slow response can't overwrite a newer filter.
     private fun refreshHub() {
+        val id = familyId ?: return
         refreshJob?.cancel()
         refreshJob = viewModelScope.launch {
             val current = _uiState.value as? FamilyHubUiState.Success ?: return@launch
-            getFamilyHub(familyId, current.date, current.selectedMemberId).fold(
+            getFamilyHub(id, current.date, current.selectedMemberId).fold(
                 onSuccess = { hub -> updateSuccess { it.copy(hub = hub) } },
                 onFailure = { _messages.emit(it.message ?: GENERIC_ERROR) },
             )
