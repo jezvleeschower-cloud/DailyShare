@@ -36,6 +36,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dailyshare.app.features.family_group.domain.entities.Family
 import com.dailyshare.app.features.family_group.domain.entities.FamilyMember
+import com.dailyshare.app.features.family_group.domain.entities.FamilyRole
 import com.dailyshare.app.features.family_group.presentation.viewmodels.FamilyGroupUiState
 import com.dailyshare.app.features.family_group.presentation.viewmodels.FamilyGroupViewModel
 
@@ -67,6 +68,7 @@ fun FamilyGroupScreen(
                     family = current.family,
                     onInviteClick = { showInviteDialog = true },
                     onToggleSharing = viewModel::onToggleSharing,
+                    onChangeRole = viewModel::onChangeRole,
                 )
             }
         }
@@ -88,6 +90,7 @@ private fun FamilyContent(
     family: Family,
     onInviteClick: () -> Unit,
     onToggleSharing: (FamilyMember, Boolean) -> Unit,
+    onChangeRole: (FamilyMember, FamilyRole) -> Unit,
 ) {
     Text(family.name, style = MaterialTheme.typography.headlineMedium)
     Spacer(modifier = Modifier.height(8.dp))
@@ -103,6 +106,7 @@ private fun FamilyContent(
                 member = member,
                 canEdit = family.isLeader,
                 onToggleSharing = { onToggleSharing(member, it) },
+                onChangeRole = { onChangeRole(member, it) },
             )
         }
     }
@@ -113,6 +117,7 @@ private fun MemberRow(
     member: FamilyMember,
     canEdit: Boolean,
     onToggleSharing: (Boolean) -> Unit,
+    onChangeRole: (FamilyRole) -> Unit,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -123,9 +128,16 @@ private fun MemberRow(
             Text(member.displayName, style = MaterialTheme.typography.titleMedium)
             Text(
                 text = "${member.role.name.lowercase().replaceFirstChar { it.uppercase() }} · " +
-                        "${member.pendingTasksCount} pending",
+                    "${member.pendingTasksCount} pending",
                 style = MaterialTheme.typography.bodyMedium,
             )
+            if (canEdit) {
+                // The server decides whether the change is allowed (403 shows as a message).
+                val newRole = if (member.role == FamilyRole.LEADER) FamilyRole.MEMBER else FamilyRole.LEADER
+                TextButton(onClick = { onChangeRole(newRole) }) {
+                    Text(if (newRole == FamilyRole.LEADER) "Make leader" else "Make member")
+                }
+            }
         }
         Switch(
             checked = member.isSharingEnabled,

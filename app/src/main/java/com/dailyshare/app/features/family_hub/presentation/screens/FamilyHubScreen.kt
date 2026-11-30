@@ -30,11 +30,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
 import com.dailyshare.app.features.family_group.domain.entities.FamilyMember
 import com.dailyshare.app.features.family_hub.domain.entities.HubEntry
+import com.dailyshare.app.features.family_hub.domain.entities.HubEntryType
 import com.dailyshare.app.features.family_hub.domain.entities.HubTask
 import com.dailyshare.app.features.family_hub.presentation.viewmodels.FamilyHubUiState
 import com.dailyshare.app.features.family_hub.presentation.viewmodels.FamilyHubViewModel
@@ -68,6 +71,7 @@ fun FamilyHubScreen(
                     onAddTaskOrEntry = onAddTaskOrEntry,
                     onOpenFamilyGroup = onOpenFamilyGroup,
                     onSelectMember = viewModel::onSelectMember,
+                    onShiftDate = viewModel::onShiftDate,
                     onToggleTask = viewModel::onToggleTask,
                 )
             }
@@ -81,6 +85,7 @@ private fun HubContent(
     onAddTaskOrEntry: () -> Unit,
     onOpenFamilyGroup: () -> Unit,
     onSelectMember: (String?) -> Unit,
+    onShiftDate: (Int) -> Unit,
     onToggleTask: (HubTask, Boolean) -> Unit,
 ) {
     val hub = state.hub
@@ -89,8 +94,9 @@ private fun HubContent(
         item {
             Column {
                 Text("Family Hub", style = MaterialTheme.typography.headlineMedium)
+                DateNavigator(date = state.date, onShift = onShiftDate)
                 Text(
-                    text = "${state.date} · ${hub.updatesCount} updates",
+                    text = "${hub.updatesCount} updates",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -117,6 +123,15 @@ private fun HubContent(
         if (hub.privateHiddenNote) {
             item { Text("Private hidden", style = MaterialTheme.typography.bodySmall) }
         }
+    }
+}
+
+@Composable
+private fun DateNavigator(date: String, onShift: (Int) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        TextButton(onClick = { onShift(-1) }) { Text("‹") }
+        Text(date, style = MaterialTheme.typography.titleMedium)
+        TextButton(onClick = { onShift(1) }) { Text("›") }
     }
 }
 
@@ -165,7 +180,15 @@ private fun TaskRow(task: HubTask, onToggle: (Boolean) -> Unit) {
 @Composable
 private fun EntryCard(entry: HubEntry) {
     Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (entry.type == HubEntryType.PHOTO && entry.mediaUrl != null) {
+                AsyncImage(
+                    model = entry.mediaUrl,
+                    contentDescription = entry.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxWidth().height(180.dp),
+                )
+            }
             Text(entry.author.displayName, style = MaterialTheme.typography.titleSmall)
             entry.title?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
             entry.location?.name?.let {
@@ -199,4 +222,3 @@ private fun ErrorContent(message: String, onRetry: () -> Unit) {
         Button(onClick = onRetry) { Text("Retry") }
     }
 }
-

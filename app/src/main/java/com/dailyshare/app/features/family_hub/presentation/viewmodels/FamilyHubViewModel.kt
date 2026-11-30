@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import javax.inject.Inject
@@ -34,7 +35,7 @@ class FamilyHubViewModel @Inject constructor(
 
     // The tab routes carry no argument, so fall back to the user's active family.
     private var familyId: String? = savedStateHandle.get<String>(FAMILY_ID_ARG)
-    private val date: String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+    private val today: String = formatDate(Date())
 
     private val _uiState = MutableStateFlow<FamilyHubUiState>(FamilyHubUiState.Loading)
     val uiState: StateFlow<FamilyHubUiState> = _uiState.asStateFlow()
@@ -52,6 +53,18 @@ class FamilyHubViewModel @Inject constructor(
 
     fun onSelectMember(memberId: String?) {
         updateSuccess { it.copy(selectedMemberId = memberId) }
+        refreshHub()
+    }
+
+    // Moves the visible day forward or backward and reloads the feed.
+    fun onShiftDate(days: Int) {
+        val current = _uiState.value as? FamilyHubUiState.Success ?: return
+        val parsed = SimpleDateFormat(DATE_PATTERN, Locale.US).parse(current.date) ?: return
+        val shifted = Calendar.getInstance().apply {
+            time = parsed
+            add(Calendar.DAY_OF_MONTH, days)
+        }.time
+        updateSuccess { it.copy(date = formatDate(shifted)) }
         refreshHub()
     }
 
@@ -74,10 +87,10 @@ class FamilyHubViewModel @Inject constructor(
             val members = getFamily(id)
                 .getOrElse { return@launch showError(it) }
                 .members
-            val hub = getFamilyHub(id, date, null)
+            val hub = getFamilyHub(id, today, null)
                 .getOrElse { return@launch showError(it) }
             _uiState.value = FamilyHubUiState.Success(
-                date = date,
+                date = today,
                 hub = hub,
                 members = members,
                 selectedMemberId = null,
@@ -85,7 +98,7 @@ class FamilyHubViewModel @Inject constructor(
         }
     }
 
-    // Cancels the previous request so a slow response can't overwrite a newer filter.
+    // Cancels the previous request so a slow response can't overwrite a newer filter or day.
     private fun refreshHub() {
         val id = familyId ?: return
         refreshJob?.cancel()
@@ -106,8 +119,11 @@ class FamilyHubViewModel @Inject constructor(
         _uiState.update { if (it is FamilyHubUiState.Success) transform(it) else it }
     }
 
+    private fun formatDate(date: Date): String = SimpleDateFormat(DATE_PATTERN, Locale.US).format(date)
+
     companion object {
         const val FAMILY_ID_ARG = "familyId"
+        private const val DATE_PATTERN = "yyyy-MM-dd"
         private const val GENERIC_ERROR = "Something went wrong"
     }
 }
