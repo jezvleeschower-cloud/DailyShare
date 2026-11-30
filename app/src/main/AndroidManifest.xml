@@ -25,6 +25,22 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Lets the system camera write photos into our cache (entry_editor). -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+        <!-- Fires scheduled reminders (core/hardware/notifications). -->
+        <receiver
+            android:name="com.dailyshare.app.core.hardware.notifications.data.ReminderReceiver"
+            android:exported="false" />
     </application>
 
 </manifest>
