@@ -7,4 +7,5 @@ interface TimelineRepository {
     suspend fun getEntryById(entryId: String): Result<TimelineEntry>
     suspend fun updateEntry(entryId: String, title: String, content: String?, visibility: String): Result<Unit>
     suspend fun deleteEntry(entryId: String): Result<Unit>
+    suspend fun clearLocalCache()
 }

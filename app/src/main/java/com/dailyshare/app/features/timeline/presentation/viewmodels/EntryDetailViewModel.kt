@@ -33,6 +33,14 @@ class EntryDetailViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(EntryDetailUIState())
     val uiState: StateFlow<EntryDetailUIState> = _uiState.asStateFlow()
 
+    init {
+        viewModelScope.launch {
+            audioRepository.isPlaying.collect { playing ->
+                _uiState.update { it.copy(isPlayingAudio = playing) }
+            }
+        }
+    }
+
     fun load(entryId: String) {
         if (entryId.isBlank()) return
         viewModelScope.launch {
@@ -58,16 +66,12 @@ class EntryDetailViewModel @Inject constructor(
         viewModelScope.launch {
             if (_uiState.value.isPlayingAudio) {
                 audioRepository.stopPlayback()
-                _uiState.update { it.copy(isPlayingAudio = false) }
             } else {
-                _uiState.update { it.copy(isPlayingAudio = true, errorMessage = null) }
+                _uiState.update { it.copy(errorMessage = null) }
                 audioRepository.playAudio(url)
                     .onFailure { err ->
                         _uiState.update {
-                            it.copy(
-                                isPlayingAudio = false,
-                                errorMessage = err.message ?: "No se pudo reproducir el audio."
-                            )
+                            it.copy(errorMessage = err.message ?: "No se pudo reproducir el audio.")
                         }
                     }
             }
@@ -101,6 +105,6 @@ class EntryDetailViewModel @Inject constructor(
 
     override fun onCleared() {
         super.onCleared()
-        viewModelScope.launch { audioRepository.stopPlayback() }
+        audioRepository.stopPlaybackSync()
     }
 }

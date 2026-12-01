@@ -46,4 +46,8 @@ class TimelineRepositoryImpl @Inject constructor(
     override suspend fun deleteEntry(entryId: String): Result<Unit> = runCatching {
         api.deleteEntry(entryId)
     }
+
+    override suspend fun clearLocalCache() {
+        dao.clearAll()
+    }
 }

@@ -15,4 +15,7 @@ interface TimelineDao {
 
     @Query("DELETE FROM timeline_entries WHERE dateKey = :date")
     suspend fun deleteByDate(date: String)
+
+    @Query("DELETE FROM timeline_entries")
+    suspend fun clearAll()
 }

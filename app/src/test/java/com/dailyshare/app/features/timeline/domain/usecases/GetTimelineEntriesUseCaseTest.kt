@@ -29,6 +29,8 @@ private class FakeTimelineRepository(
 
     override suspend fun deleteEntry(entryId: String): Result<Unit> =
         Result.success(Unit)
+
+    override suspend fun clearLocalCache() = Unit
 }
 
 private fun fakeEntry(

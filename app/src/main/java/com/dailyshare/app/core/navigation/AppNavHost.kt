@@ -15,6 +15,7 @@ import com.dailyshare.app.features.contact.presentation.screens.ContactScreen
 import com.dailyshare.app.features.entry_editor.presentation.screens.EntryEditorScreen
 import com.dailyshare.app.features.family_group.presentation.screens.FamilyGroupScreen
 import com.dailyshare.app.features.family_hub.presentation.screens.FamilyHubScreen
+import com.dailyshare.app.features.onboarding.domain.entities.AccountRole
 import com.dailyshare.app.features.onboarding.presentation.screens.AccountTypeScreen
 import com.dailyshare.app.features.onboarding.presentation.screens.CreateFamilyScreen
 import com.dailyshare.app.features.onboarding.presentation.screens.JoinFamilyScreen
@@ -46,20 +47,40 @@ fun AppNavHost(
                         popUpTo(Screen.Welcome.route) { inclusive = true }
                     }
                 },
-                onJoinWithCode = { navController.navigate(Screen.JoinFamily.route) },
+                onJoinWithCode = {
+                    navController.navigate(Screen.CreateAccount.createRoute(AccountRole.REGULAR_USER.name))
+                },
                 onCreateAccount = { navController.navigate(Screen.AccountType.route) }
             )
         }
         composable(Screen.AccountType.route) {
             AccountTypeScreen(
                 onBack = { navController.popBackStack() },
-                onContinue = { navController.navigate(Screen.CreateAccount.route) }
+                onContinue = { role ->
+                    navController.navigate(Screen.CreateAccount.createRoute(role.name))
+                }
             )
         }
-        composable(Screen.CreateAccount.route) {
+        composable(
+            route = Screen.CreateAccount.route,
+            arguments = listOf(
+                navArgument("role") {
+                    type = NavType.StringType
+                    defaultValue = AccountRole.FAMILY_ADMIN.name
+                }
+            )
+        ) { backStackEntry ->
+            val role = backStackEntry.arguments?.getString("role") ?: AccountRole.FAMILY_ADMIN.name
             CreateAccountScreen(
                 onBack = { navController.popBackStack() },
-                onAccountCreated = { navController.navigate(Screen.CreateFamily.route) },
+                onAccountCreated = {
+                    val nextRoute = if (role == AccountRole.REGULAR_USER.name) {
+                        Screen.JoinFamily.route
+                    } else {
+                        Screen.CreateFamily.route
+                    }
+                    navController.navigate(nextRoute)
+                },
                 onSignIn = { navController.navigate(Screen.SignIn.route) }
             )
         }
@@ -118,7 +139,8 @@ fun AppNavHost(
         }
         composable(Screen.FamilyGroup.route) {
             FamilyGroupScreen(
-                onBack = { navController.popBackStack() }
+                onBack = { navController.popBackStack() },
+                onOpenContact = { navController.navigate(Screen.Contact.route) }
             )
         }
         composable(Screen.Contact.route) {

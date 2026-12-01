@@ -14,6 +14,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -30,6 +33,9 @@ class AudioRepositoryImpl @Inject constructor(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val amplitudes: MutableList<Float> = Collections.synchronizedList(mutableListOf())
 
+    private val _isPlaying = MutableStateFlow(false)
+    override val isPlaying: StateFlow<Boolean> = _isPlaying.asStateFlow()
+
     @Volatile private var recorder: MediaRecorder? = null
     @Volatile private var outputFile: File? = null
     @Volatile private var player: MediaPlayer? = null
@@ -38,7 +44,7 @@ class AudioRepositoryImpl @Inject constructor(
 
     override suspend fun startRecording(): Result<Unit> = safeCall {
         withContext(Dispatchers.IO) {
-            check(recorder == null) { "Already recording" }
+            check(recorder == null) { "Ya se está grabando" }
             val dir = File(context.cacheDir, "audio").apply { mkdirs() }
             val file = File(dir, "voice_${System.currentTimeMillis()}.m4a")
             val newRecorder = createRecorder()
@@ -68,7 +74,7 @@ class AudioRepositoryImpl @Inject constructor(
 
     override suspend fun stopRecording(): Result<AudioRecordingModel> = safeCall {
         withContext(Dispatchers.IO) {
-            val active = recorder ?: throw IllegalStateException("Not recording")
+            val active = recorder ?: throw IllegalStateException("No hay grabación activa")
             val file = checkNotNull(outputFile)
             amplitudeJob?.cancel()
             val durationMs = SystemClock.elapsedRealtime() - startedAtMs
@@ -78,9 +84,8 @@ class AudioRepositoryImpl @Inject constructor(
             try {
                 active.stop()
             } catch (e: RuntimeException) {
-                // MediaRecorder throws when stopped right after start (nothing recorded).
                 file.delete()
-                throw IOException("Recording too short")
+                throw IOException("La grabación es demasiado corta")
             } finally {
                 active.release()
             }
@@ -100,28 +105,38 @@ class AudioRepositoryImpl @Inject constructor(
             try {
                 newPlayer.setDataSource(context, Uri.parse(uri))
                 newPlayer.setOnCompletionListener { releasePlayer() }
+                newPlayer.setOnErrorListener { _, _, _ ->
+                    releasePlayer()
+                    true
+                }
                 newPlayer.prepare()
                 newPlayer.start()
+                player = newPlayer
+                _isPlaying.value = true
             } catch (e: Exception) {
                 newPlayer.release()
+                _isPlaying.value = false
                 throw e
             }
-            player = newPlayer
         }
     }
 
     override suspend fun stopPlayback(): Result<Unit> = safeCall { releasePlayer() }
 
+    override fun stopPlaybackSync() {
+        releasePlayer()
+    }
+
     private fun releasePlayer() {
         player?.release()
         player = null
+        _isPlaying.value = false
     }
 
     @Suppress("DEPRECATION")
     private fun createRecorder(): MediaRecorder =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) MediaRecorder(context) else MediaRecorder()
 
-    // Samples the loudness every 100 ms; values are normalised to 0..1 for the waveform bars.
     private suspend fun sampleAmplitude(active: MediaRecorder) {
         while (scope.isActive) {
             val amplitude = try {
@@ -144,7 +159,6 @@ class AudioRepositoryImpl @Inject constructor(
         }
     }
 
-    // runCatching would swallow CancellationException and break coroutine cancellation.
     private inline fun <T> safeCall(block: () -> T): Result<T> = try {
         Result.success(block())
     } catch (e: CancellationException) {

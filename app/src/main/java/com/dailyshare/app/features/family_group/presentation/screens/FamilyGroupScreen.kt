@@ -43,6 +43,7 @@ import com.dailyshare.app.features.family_group.presentation.viewmodels.FamilyGr
 @Composable
 fun FamilyGroupScreen(
     onBack: () -> Unit,
+    onOpenContact: () -> Unit = {},
     viewModel: FamilyGroupViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -55,7 +56,14 @@ fun FamilyGroupScreen(
 
     Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).padding(20.dp)) {
-            TextButton(onClick = onBack) { Text("Volver") }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = onBack) { Text("Volver") }
+                TextButton(onClick = onOpenContact) { Text("Contacto") }
+            }
             Spacer(modifier = Modifier.height(8.dp))
 
             when (val current = state) {

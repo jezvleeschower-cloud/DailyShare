@@ -27,7 +27,7 @@ import com.dailyshare.app.features.onboarding.presentation.viewmodels.Onboarding
 @Composable
 fun AccountTypeScreen(
     onBack: () -> Unit,
-    onContinue: () -> Unit,
+    onContinue: (AccountRole) -> Unit,
     viewModel: OnboardingViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -66,7 +66,7 @@ fun AccountTypeScreen(
         Spacer(modifier = Modifier.weight(1f))
 
         Button(
-            onClick = onContinue,
+            onClick = { onContinue(state.selectedRole) },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp),

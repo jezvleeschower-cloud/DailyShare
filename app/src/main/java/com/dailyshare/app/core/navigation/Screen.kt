@@ -5,7 +5,9 @@ sealed class Screen(val route: String) {
     data object Welcome : Screen("welcome")
     data object SignIn : Screen("sign_in")
     data object AccountType : Screen("account_type")
-    data object CreateAccount : Screen("create_account")
+    data object CreateAccount : Screen("create_account?role={role}") {
+        fun createRoute(role: String = "FAMILY_ADMIN") = "create_account?role=$role"
+    }
     data object CreateFamily : Screen("create_family")
     data object JoinFamily : Screen("join_family")
     data object Contact : Screen("contact")
@@ -16,7 +18,7 @@ sealed class Screen(val route: String) {
     data object FamilyHub : Screen("family_hub")
     data object FamilyGroup : Screen("family_group")
 
-    // Editors
+    // Editors & Detail
     data object EntryEditor : Screen("entry_editor?isTask={isTask}") {
         fun createRoute(isTask: Boolean = false) = "entry_editor?isTask=$isTask"
     }
