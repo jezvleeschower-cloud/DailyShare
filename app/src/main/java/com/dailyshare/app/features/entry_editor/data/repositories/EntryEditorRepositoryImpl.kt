@@ -58,8 +58,12 @@ class EntryEditorRepositoryImpl @Inject constructor(
         )
     }
 
-    override suspend fun createEntry(draft: EntryDraft, mediaId: String?): Result<String> = safeCall {
-        api.createEntry(draft.toRequest(mediaId)).id ?: UUID.randomUUID().toString()
+    override suspend fun createEntry(
+        draft: EntryDraft,
+        mediaId: String?,
+        mediaIds: List<String>
+    ): Result<String> = safeCall {
+        api.createEntry(draft.toRequest(mediaId, mediaIds)).id ?: UUID.randomUUID().toString()
     }
 
     private fun String.asTextPart(): RequestBody = toRequestBody("text/plain".toMediaType())

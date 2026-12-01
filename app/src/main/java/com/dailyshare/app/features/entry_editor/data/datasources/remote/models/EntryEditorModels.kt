@@ -10,6 +10,7 @@ data class CreateEntryRequest(
     @SerializedName("family_id") val familyId: String?,
     @SerializedName("occurred_at") val occurredAt: String,
     @SerializedName("media_id") val mediaId: String?,
+    @SerializedName("media_ids") val mediaIds: List<String>? = null,
     // PATCH /entries documents is_enabled for reminders; confirm POST accepts it too.
     @SerializedName("is_enabled") val isEnabled: Boolean?,
 )

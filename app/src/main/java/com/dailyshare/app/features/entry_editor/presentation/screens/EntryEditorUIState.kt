@@ -15,9 +15,11 @@ data class EntryEditorUIState(
     // Privacy by default: entries start as Only Me.
     val isSharedWithFamily: Boolean = false,
     val capturedPhotoUri: String? = null,
+    val additionalPhotoUris: List<String> = emptyList(),
     val photoCapturedAtIso: String? = null,
     val photoLocation: LocationModel? = null,
     val isRecording: Boolean = false,
+    val isPlayingPreview: Boolean = false,
     val recording: AudioRecordingModel? = null,
     val isReminderEnabled: Boolean = true,
     val reminderTime: String = "20:00",

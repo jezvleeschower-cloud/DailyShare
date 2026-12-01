@@ -43,6 +43,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import com.dailyshare.app.features.calendar.domain.entities.CalendarDay
 import com.dailyshare.app.features.calendar.domain.entities.DaySummary
 import com.dailyshare.app.features.calendar.presentation.viewmodels.CalendarViewModel
@@ -56,6 +59,7 @@ private val DAY_LABELS = listOf("Do", "Lu", "Ma", "Mi", "Ju", "Vi", "Sá")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalendarScreen(
+    onEntryClick: (String) -> Unit = {},
     viewModel: CalendarViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -115,7 +119,11 @@ fun CalendarScreen(
             DaySummarySheet(
                 date = state.selectedDate,
                 summary = state.daySummary,
-                isLoading = state.isLoadingDay
+                isLoading = state.isLoadingDay,
+                onEntryClick = { entryId ->
+                    viewModel.dismissBottomSheet()
+                    onEntryClick(entryId)
+                }
             )
         }
     }
@@ -249,7 +257,12 @@ private fun ActivityDot(isOnSelected: Boolean) {
 }
 
 @Composable
-private fun DaySummarySheet(date: String, summary: DaySummary?, isLoading: Boolean) {
+private fun DaySummarySheet(
+    date: String,
+    summary: DaySummary?,
+    isLoading: Boolean,
+    onEntryClick: (String) -> Unit
+) {
     val formatted = runCatching {
         LocalDate.parse(date).format(
             DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.getDefault())
@@ -293,7 +306,19 @@ private fun DaySummarySheet(date: String, summary: DaySummary?, isLoading: Boole
             Spacer(modifier = Modifier.height(16.dp))
             SummarySection(icon = { Icon(Icons.Default.PhotoCamera, contentDescription = null, modifier = Modifier.size(16.dp)) }, title = "Fotos")
             HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
-            Text("${summary.photos.size} foto(s)", style = MaterialTheme.typography.bodyMedium)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(summary.photos, key = { it.id }) { photo ->
+                    AsyncImage(
+                        model = photo.thumbnailUrl,
+                        contentDescription = "Foto del día",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(72.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { onEntryClick(photo.entryId) }
+                    )
+                }
+            }
         }
 
         // Voice memos
@@ -303,7 +328,13 @@ private fun DaySummarySheet(date: String, summary: DaySummary?, isLoading: Boole
             HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
             LazyColumn(modifier = Modifier.height((summary.voiceMemos.size * 36).coerceAtMost(144).dp)) {
                 items(summary.voiceMemos) { memo ->
-                    Row(modifier = Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onEntryClick(memo.entryId) }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(memo.title, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                         Spacer(modifier = Modifier.width(8.dp))
                         val min = memo.durationSeconds / 60

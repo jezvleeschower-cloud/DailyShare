@@ -20,7 +20,7 @@ fun MediaKind.defaultMime(): String = when (this) {
     MediaKind.AUDIO -> "audio/m4a"
 }
 
-fun EntryDraft.toRequest(mediaId: String?) = CreateEntryRequest(
+fun EntryDraft.toRequest(mediaId: String?, mediaIds: List<String> = emptyList()) = CreateEntryRequest(
     entryType = type.toApiValue(),
     title = title.ifBlank { null },
     content = content,
@@ -28,5 +28,6 @@ fun EntryDraft.toRequest(mediaId: String?) = CreateEntryRequest(
     familyId = if (visibility == EntryVisibility.FAMILY_SHARED) familyId else null,
     occurredAt = occurredAtIso,
     mediaId = mediaId,
+    mediaIds = mediaIds.ifEmpty { null },
     isEnabled = if (type == EntryType.REMINDER) reminderEnabled else null,
 )

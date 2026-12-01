@@ -1,5 +1,6 @@
 package com.dailyshare.app.features.timeline.data.datasources.remote.api
 
+import com.dailyshare.app.features.timeline.data.datasources.remote.models.EntryDto
 import com.dailyshare.app.features.timeline.data.datasources.remote.models.TimelineResponseDto
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -17,6 +18,9 @@ data class UpdateEntryRequestDto(
 interface TimelineApi {
     @GET("entries")
     suspend fun getEntries(@Query("date") date: String): TimelineResponseDto
+
+    @GET("entries/{entryId}")
+    suspend fun getEntryDetail(@Path("entryId") entryId: String): EntryDto
 
     @PATCH("entries/{entryId}")
     suspend fun updateEntry(

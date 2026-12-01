@@ -9,6 +9,7 @@ data class EntryDraft(
     val familyId: String?,
     val occurredAtIso: String,
     val media: MediaAttachment? = null,
+    val extraMedia: List<MediaAttachment> = emptyList(),
     val reminderEnabled: Boolean = false,
     // ISO local time ("20:00:00"), only for reminders.
     val reminderTime: String? = null,

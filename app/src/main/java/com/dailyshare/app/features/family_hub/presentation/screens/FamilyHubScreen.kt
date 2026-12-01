@@ -1,5 +1,6 @@
 package com.dailyshare.app.features.family_hub.presentation.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,6 +47,7 @@ import com.dailyshare.app.features.family_hub.presentation.viewmodels.FamilyHubV
 fun FamilyHubScreen(
     onAddTaskOrEntry: () -> Unit = {},
     onOpenFamilyGroup: () -> Unit = {},
+    onEntryClick: (String) -> Unit = {},
     onBack: (() -> Unit)? = null,
     viewModel: FamilyHubViewModel = hiltViewModel()
 ) {
@@ -70,6 +72,7 @@ fun FamilyHubScreen(
                     state = current,
                     onAddTaskOrEntry = onAddTaskOrEntry,
                     onOpenFamilyGroup = onOpenFamilyGroup,
+                    onEntryClick = onEntryClick,
                     onSelectMember = viewModel::onSelectMember,
                     onShiftDate = viewModel::onShiftDate,
                     onToggleTask = viewModel::onToggleTask,
@@ -84,6 +87,7 @@ private fun HubContent(
     state: FamilyHubUiState.Success,
     onAddTaskOrEntry: () -> Unit,
     onOpenFamilyGroup: () -> Unit,
+    onEntryClick: (String) -> Unit,
     onSelectMember: (String?) -> Unit,
     onShiftDate: (Int) -> Unit,
     onToggleTask: (HubTask, Boolean) -> Unit,
@@ -93,15 +97,15 @@ private fun HubContent(
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Column {
-                Text("Family Hub", style = MaterialTheme.typography.headlineMedium)
+                Text("Centro Familiar", style = MaterialTheme.typography.headlineMedium)
                 DateNavigator(date = state.date, onShift = onShiftDate)
                 Text(
-                    text = "${hub.updatesCount} updates",
+                    text = "${hub.updatesCount} actualizaciones",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = onAddTaskOrEntry) { Text("+ Add") }
-                    TextButton(onClick = onOpenFamilyGroup) { Text("Family Group") }
+                    Button(onClick = onAddTaskOrEntry) { Text("+ Agregar") }
+                    TextButton(onClick = onOpenFamilyGroup) { Text("Grupo Familiar") }
                 }
             }
         }
@@ -113,15 +117,17 @@ private fun HubContent(
             )
         }
         if (hub.tasks.isNotEmpty()) {
-            item { Text("Tasks", style = MaterialTheme.typography.titleMedium) }
+            item { Text("Tareas", style = MaterialTheme.typography.titleMedium) }
             items(hub.tasks, key = { it.id }) { task ->
                 TaskRow(task = task, onToggle = { onToggleTask(task, it) })
             }
         }
-        item { Text("Shared updates", style = MaterialTheme.typography.titleMedium) }
-        items(hub.entries, key = { it.id }) { entry -> EntryCard(entry) }
+        item { Text("Actualizaciones compartidas", style = MaterialTheme.typography.titleMedium) }
+        items(hub.entries, key = { it.id }) { entry ->
+            EntryCard(entry = entry, onClick = { onEntryClick(entry.id) })
+        }
         if (hub.privateHiddenNote) {
-            item { Text("Private hidden", style = MaterialTheme.typography.bodySmall) }
+            item { Text("Entradas privadas ocultas", style = MaterialTheme.typography.bodySmall) }
         }
     }
 }
@@ -147,7 +153,7 @@ private fun MemberFilterRow(
             FilterChip(
                 selected = selectedMemberId == null,
                 onClick = { onSelect(null) },
-                label = { Text("All") },
+                label = { Text("Todos") },
             )
         }
         items(members, key = { it.userId }) { member ->
@@ -170,7 +176,7 @@ private fun TaskRow(task: HubTask, onToggle: (Boolean) -> Unit) {
         Column {
             Text(task.title, style = MaterialTheme.typography.bodyLarge)
             Text(
-                text = "Assigned to ${task.assignedTo.displayName}",
+                text = "Asignada a ${task.assignedTo.displayName}",
                 style = MaterialTheme.typography.bodySmall,
             )
         }
@@ -178,8 +184,12 @@ private fun TaskRow(task: HubTask, onToggle: (Boolean) -> Unit) {
 }
 
 @Composable
-private fun EntryCard(entry: HubEntry) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+private fun EntryCard(entry: HubEntry, onClick: () -> Unit) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+    ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (entry.type == HubEntryType.PHOTO && entry.mediaUrl != null) {
                 AsyncImage(

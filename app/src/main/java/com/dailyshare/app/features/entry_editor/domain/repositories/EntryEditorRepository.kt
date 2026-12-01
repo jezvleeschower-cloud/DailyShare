@@ -8,5 +8,9 @@ interface EntryEditorRepository {
     suspend fun uploadMedia(media: MediaAttachment): Result<UploadedMedia>
 
     // Returns the id of the created entry.
-    suspend fun createEntry(draft: EntryDraft, mediaId: String?): Result<String>
+    suspend fun createEntry(
+        draft: EntryDraft,
+        mediaId: String?,
+        mediaIds: List<String> = emptyList()
+    ): Result<String>
 }

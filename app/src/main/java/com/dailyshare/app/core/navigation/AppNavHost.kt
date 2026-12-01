@@ -24,11 +24,12 @@ import com.dailyshare.app.features.timeline.presentation.screens.TimelineScreen
 @Composable
 fun AppNavHost(
     navController: NavHostController,
+    startDestination: String = Screen.Welcome.route,
     modifier: Modifier = Modifier
 ) {
     NavHost(
         navController = navController,
-        startDestination = Screen.Welcome.route,
+        startDestination = startDestination,
         modifier = modifier
     ) {
         composable(Screen.Welcome.route) {
@@ -104,12 +105,15 @@ fun AppNavHost(
             )
         }
         composable(Screen.Calendar.route) {
-            CalendarScreen()
+            CalendarScreen(
+                onEntryClick = { entryId -> navController.navigate(Screen.EntryDetail.createRoute(entryId)) }
+            )
         }
         composable(Screen.FamilyHub.route) {
             FamilyHubScreen(
                 onAddTaskOrEntry = { navController.navigate(Screen.EntryEditor.createRoute(isTask = true)) },
-                onOpenFamilyGroup = { navController.navigate(Screen.FamilyGroup.route) }
+                onOpenFamilyGroup = { navController.navigate(Screen.FamilyGroup.route) },
+                onEntryClick = { entryId -> navController.navigate(Screen.EntryDetail.createRoute(entryId)) }
             )
         }
         composable(Screen.FamilyGroup.route) {

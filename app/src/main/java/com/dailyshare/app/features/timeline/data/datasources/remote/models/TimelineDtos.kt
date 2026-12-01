@@ -4,6 +4,7 @@ import com.google.gson.annotations.SerializedName
 
 data class EntryMediaDto(
     val id: String,
+    @SerializedName("media_type") val mediaType: String? = null,
     val url: String? = null,
     @SerializedName("thumbnail_url") val thumbnailUrl: String? = null,
     @SerializedName("duration_seconds") val durationSeconds: Int? = null,
@@ -20,6 +21,7 @@ data class EntryDto(
     val visibility: String,
     @SerializedName("occurred_at") val occurredAt: String,
     val media: EntryMediaDto? = null,
+    @SerializedName("media_items") val mediaItems: List<EntryMediaDto> = emptyList(),
     @SerializedName("is_enabled") val isEnabled: Boolean? = null
 )
 

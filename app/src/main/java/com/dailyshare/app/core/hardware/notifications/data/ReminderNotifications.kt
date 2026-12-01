@@ -36,7 +36,7 @@ object ReminderNotifications {
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
-            .setContentTitle(title.ifBlank { "DailyShare reminder" })
+            .setContentTitle(title.ifBlank { "Recordatorio de DailyShare" })
             .setContentIntent(contentIntent)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -49,7 +49,7 @@ object ReminderNotifications {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Reminders",
+            "Recordatorios",
             NotificationManager.IMPORTANCE_DEFAULT,
         )
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)

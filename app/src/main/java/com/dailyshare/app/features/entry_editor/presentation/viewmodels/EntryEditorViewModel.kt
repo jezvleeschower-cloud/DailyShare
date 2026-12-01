@@ -71,12 +71,40 @@ class EntryEditorViewModel @Inject constructor(
 
     // The screen launches the system camera; here we attach the GPS location to the photo.
     fun onPhotoCaptured(uri: String) {
-        _uiState.update {
-            it.copy(capturedPhotoUri = uri, photoCapturedAtIso = IsoDateTime.now(), photoLocation = null)
+        val currentPrimary = _uiState.value.capturedPhotoUri
+        if (currentPrimary == null) {
+            _uiState.update {
+                it.copy(capturedPhotoUri = uri, photoCapturedAtIso = IsoDateTime.now(), photoLocation = null)
+            }
+            viewModelScope.launch {
+                val location = gpsRepository.getCurrentLocation().getOrNull()
+                _uiState.update { if (it.capturedPhotoUri == uri) it.copy(photoLocation = location) else it }
+            }
+        } else {
+            _uiState.update {
+                it.copy(additionalPhotoUris = it.additionalPhotoUris + uri)
+            }
         }
+    }
+
+    fun onRemoveAdditionalPhoto(uri: String) {
+        _uiState.update { it.copy(additionalPhotoUris = it.additionalPhotoUris - uri) }
+    }
+
+    fun onToggleAudioPreview() {
+        val rec = _uiState.value.recording ?: return
         viewModelScope.launch {
-            val location = gpsRepository.getCurrentLocation().getOrNull()
-            _uiState.update { if (it.capturedPhotoUri == uri) it.copy(photoLocation = location) else it }
+            if (_uiState.value.isPlayingPreview) {
+                audioRepository.stopPlayback()
+                _uiState.update { it.copy(isPlayingPreview = false) }
+            } else {
+                _uiState.update { it.copy(isPlayingPreview = true) }
+                audioRepository.playAudio(rec.localUri)
+                    .onFailure {
+                        _uiState.update { s -> s.copy(isPlayingPreview = false) }
+                        showMessage(it.message ?: GENERIC_ERROR)
+                    }
+            }
         }
     }
 
@@ -148,6 +176,24 @@ class EntryEditorViewModel @Inject constructor(
             else -> null
         }
 
+        val extraMedia = buildList {
+            if (type == EntryType.PHOTO) {
+                state.additionalPhotoUris.forEach { uri ->
+                    add(MediaAttachment(kind = MediaKind.PHOTO, localUri = uri, location = state.photoLocation))
+                }
+                state.recording?.let {
+                    add(
+                        MediaAttachment(
+                            kind = MediaKind.AUDIO,
+                            localUri = it.localUri,
+                            durationSeconds = it.durationSeconds,
+                            waveformData = it.waveformData,
+                        )
+                    )
+                }
+            }
+        }
+
         return saveEntry(
             EntryDraft(
                 type = type,
@@ -161,6 +207,7 @@ class EntryEditorViewModel @Inject constructor(
                 familyId = state.familyId,
                 occurredAtIso = occurredAt,
                 media = media,
+                extraMedia = extraMedia,
                 reminderEnabled = state.isReminderEnabled,
                 reminderTime = reminderTime,
             ),

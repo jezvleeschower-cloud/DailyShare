@@ -14,10 +14,15 @@ class SaveEntryUseCase @Inject constructor(
     suspend operator fun invoke(draft: EntryDraft): Result<String> {
         validate(draft)?.let { return Result.failure(IllegalArgumentException(it)) }
 
-        val mediaId = draft.media?.let { attachment ->
-            repository.uploadMedia(attachment).getOrElse { return Result.failure(it) }.id
+        val allAttachments = listOfNotNull(draft.media) + draft.extraMedia
+        val uploadedIds = mutableListOf<String>()
+        for (attachment in allAttachments) {
+            val uploaded = repository.uploadMedia(attachment).getOrElse { return Result.failure(it) }
+            uploadedIds += uploaded.id
         }
-        val entryId = repository.createEntry(draft, mediaId).getOrElse { return Result.failure(it) }
+        val primaryMediaId = uploadedIds.firstOrNull()
+        val entryId = repository.createEntry(draft, primaryMediaId, uploadedIds)
+            .getOrElse { return Result.failure(it) }
 
         if (draft.type == EntryType.REMINDER && draft.reminderEnabled && draft.reminderTime != null) {
             // Best effort: the entry already exists on the server at this point.

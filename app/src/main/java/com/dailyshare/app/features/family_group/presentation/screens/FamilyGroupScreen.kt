@@ -55,7 +55,7 @@ fun FamilyGroupScreen(
 
     Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).padding(20.dp)) {
-            TextButton(onClick = onBack) { Text("Back") }
+            TextButton(onClick = onBack) { Text("Volver") }
             Spacer(modifier = Modifier.height(8.dp))
 
             when (val current = state) {
@@ -96,7 +96,7 @@ private fun FamilyContent(
     Spacer(modifier = Modifier.height(8.dp))
 
     if (family.isLeader) {
-        Button(onClick = onInviteClick) { Text("+ Invite Member") }
+        Button(onClick = onInviteClick) { Text("+ Invitar miembro") }
         Spacer(modifier = Modifier.height(8.dp))
     }
 
@@ -127,15 +127,15 @@ private fun MemberRow(
         Column {
             Text(member.displayName, style = MaterialTheme.typography.titleMedium)
             Text(
-                text = "${member.role.name.lowercase().replaceFirstChar { it.uppercase() }} · " +
-                    "${member.pendingTasksCount} pending",
+                text = "${if (member.role == FamilyRole.LEADER) "Líder" else "Miembro"} · " +
+                    "${member.pendingTasksCount} pendientes",
                 style = MaterialTheme.typography.bodyMedium,
             )
             if (canEdit) {
                 // The server decides whether the change is allowed (403 shows as a message).
                 val newRole = if (member.role == FamilyRole.LEADER) FamilyRole.MEMBER else FamilyRole.LEADER
                 TextButton(onClick = { onChangeRole(newRole) }) {
-                    Text(if (newRole == FamilyRole.LEADER) "Make leader" else "Make member")
+                    Text(if (newRole == FamilyRole.LEADER) "Hacer líder" else "Hacer miembro")
                 }
             }
         }
@@ -163,7 +163,7 @@ private fun ErrorContent(message: String, onRetry: () -> Unit) {
     ) {
         Text(message, style = MaterialTheme.typography.bodyMedium)
         Spacer(modifier = Modifier.height(8.dp))
-        Button(onClick = onRetry) { Text("Retry") }
+        Button(onClick = onRetry) { Text("Reintentar") }
     }
 }
 
@@ -176,20 +176,20 @@ private fun InviteMemberDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Invite member") },
+        title = { Text("Invitar miembro") },
         text = {
             OutlinedTextField(
                 value = email,
                 onValueChange = { email = it },
-                label = { Text("Email") },
+                label = { Text("Correo electrónico") },
                 singleLine = true,
             )
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(email) }, enabled = email.isNotBlank()) {
-                Text("Send")
+                Text("Enviar")
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
     )
 }

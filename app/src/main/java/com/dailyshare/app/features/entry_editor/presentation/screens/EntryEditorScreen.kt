@@ -11,12 +11,19 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -92,7 +99,7 @@ fun EntryEditorScreen(
         if (grants[Manifest.permission.CAMERA] == true) {
             launchCamera()
         } else {
-            viewModel.showMessage("Camera permission is required to take a photo")
+            viewModel.showMessage("Se requiere permiso de cámara para tomar una foto")
         }
     }
 
@@ -100,7 +107,7 @@ fun EntryEditorScreen(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) viewModel.onToggleRecording()
-        else viewModel.showMessage("Microphone permission is required to record")
+        else viewModel.showMessage("Se requiere permiso de micrófono para grabar")
     }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
@@ -116,9 +123,9 @@ fun EntryEditorScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            TextButton(onClick = onBack) { Text("Back") }
+            TextButton(onClick = onBack) { Text("Volver") }
             Text(
-                text = if (state.mode == EditorMode.TASK) "Assign Family Task" else "Create Daily Entry",
+                text = if (state.mode == EditorMode.TASK) "Asignar tarea familiar" else "Crear entrada diaria",
                 style = MaterialTheme.typography.headlineMedium,
             )
             ModeSelector(
@@ -148,6 +155,7 @@ fun EntryEditorScreen(
                             )
                         }
                     },
+                    onRemoveExtraPhoto = viewModel::onRemoveAdditionalPhoto,
                     onToggleRecording = {
                         if (state.isRecording || hasPermission(context, Manifest.permission.RECORD_AUDIO)) {
                             viewModel.onToggleRecording()
@@ -155,6 +163,7 @@ fun EntryEditorScreen(
                             recordPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                         }
                     },
+                    onToggleAudioPreview = viewModel::onToggleAudioPreview,
                     onReminderEnabledChange = { enabled ->
                         viewModel.onReminderEnabledChange(enabled)
                         if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -177,9 +186,13 @@ fun EntryEditorScreen(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 if (state.isSaving) {
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
                 } else {
-                    Text("Save")
+                    Text("Guardar")
                 }
             }
         }
@@ -197,13 +210,13 @@ private fun ModeSelector(
         FilterChip(
             selected = mode == EditorMode.ENTRY,
             onClick = { onModeChange(EditorMode.ENTRY) },
-            label = { Text("Entry") },
+            label = { Text("Entrada") },
         )
         FilterChip(
             selected = mode == EditorMode.TASK,
             onClick = { onModeChange(EditorMode.TASK) },
             enabled = taskEnabled,
-            label = { Text("Family task") },
+            label = { Text("Tarea familiar") },
         )
     }
 }
@@ -217,7 +230,9 @@ private fun EntryForm(
     onContentChange: (String) -> Unit,
     onSharedChange: (Boolean) -> Unit,
     onTakePhoto: () -> Unit,
+    onRemoveExtraPhoto: (String) -> Unit,
     onToggleRecording: () -> Unit,
+    onToggleAudioPreview: () -> Unit,
     onReminderEnabledChange: (Boolean) -> Unit,
     onReminderTimeChange: (String) -> Unit,
 ) {
@@ -237,7 +252,7 @@ private fun EntryForm(
     OutlinedTextField(
         value = state.title,
         onValueChange = onTitleChange,
-        label = { Text(if (state.entryType == EntryType.PHOTO) "Caption" else "Title") },
+        label = { Text(if (state.entryType == EntryType.PHOTO) "Descripción" else "Título") },
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
     )
@@ -246,36 +261,82 @@ private fun EntryForm(
         EntryType.TEXT -> OutlinedTextField(
             value = state.content,
             onValueChange = onContentChange,
-            label = { Text("Write your day") },
+            label = { Text("Escribe sobre tu día") },
             minLines = 4,
             modifier = Modifier.fillMaxWidth(),
         )
         EntryType.PHOTO -> {
-            OutlinedButton(onClick = onTakePhoto) {
-                Text(if (state.capturedPhotoUri == null) "Take photo" else "Retake photo")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = onTakePhoto) {
+                    Text(if (state.capturedPhotoUri == null) "Tomar foto" else "+ Agregar otra foto")
+                }
+                OutlinedButton(onClick = onToggleRecording) {
+                    Text(if (state.isRecording) "Detener voz" else "+ Nota de voz")
+                }
             }
             if (state.capturedPhotoUri != null) {
-                Text("Photo ready", style = MaterialTheme.typography.bodyMedium)
+                val allPhotos = listOf(state.capturedPhotoUri) + state.additionalPhotoUris
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    allPhotos.forEachIndexed { idx, uri ->
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            AsyncImage(
+                                model = uri,
+                                contentDescription = state.title.ifBlank { "Vista previa ${idx + 1}" },
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(width = 180.dp, height = 140.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                            )
+                            if (idx > 0) {
+                                TextButton(onClick = { onRemoveExtraPhoto(uri) }) {
+                                    Text("Quitar")
+                                }
+                            }
+                        }
+                    }
+                }
+                Text("Fotos listas (${allPhotos.size})", style = MaterialTheme.typography.bodyMedium)
                 state.photoLocation?.let { location ->
                     val place = location.locationName
                         ?: "%.4f, %.4f".format(location.latitude, location.longitude)
                     Text("📍 $place", style = MaterialTheme.typography.bodySmall)
                 }
             }
+            state.recording?.let {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("Audio adjunto: ${it.durationSeconds}s", style = MaterialTheme.typography.bodyMedium)
+                    OutlinedButton(onClick = onToggleAudioPreview) {
+                        Text(if (state.isPlayingPreview) "Detener" else "Escuchar")
+                    }
+                }
+            }
         }
         EntryType.AUDIO -> {
-            OutlinedButton(onClick = onToggleRecording) {
-                Text(if (state.isRecording) "Stop recording" else "Record voice memo")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = onToggleRecording) {
+                    Text(if (state.isRecording) "Detener grabación" else "Grabar nota de voz")
+                }
+                if (state.recording != null) {
+                    OutlinedButton(onClick = onToggleAudioPreview) {
+                        Text(if (state.isPlayingPreview) "Detener" else "Escuchar")
+                    }
+                }
             }
             state.recording?.let {
-                Text("Recorded ${it.durationSeconds}s", style = MaterialTheme.typography.bodyMedium)
+                Text("Grabado ${it.durationSeconds}s", style = MaterialTheme.typography.bodyMedium)
             }
         }
         EntryType.REMINDER -> {
             OutlinedTextField(
                 value = state.reminderTime,
                 onValueChange = onReminderTimeChange,
-                label = { Text("Time (HH:mm)") },
+                label = { Text("Hora (HH:mm)") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -284,7 +345,7 @@ private fun EntryForm(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Notify me")
+                Text("Notificarme")
                 Switch(checked = state.isReminderEnabled, onCheckedChange = onReminderEnabledChange)
             }
         }
@@ -296,9 +357,9 @@ private fun EntryForm(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column {
-            Text("Share with family")
+            Text("Compartir con familia")
             Text(
-                text = if (state.isSharedWithFamily) "Family Shared" else "Only Me",
+                text = if (state.isSharedWithFamily) "Compartido con familia" else "Solo yo",
                 style = MaterialTheme.typography.bodySmall,
             )
         }
@@ -321,11 +382,11 @@ private fun TaskForm(
     OutlinedTextField(
         value = state.title,
         onValueChange = onTitleChange,
-        label = { Text("Task") },
+        label = { Text("Tarea") },
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
     )
-    Text("Assign to", style = MaterialTheme.typography.titleSmall)
+    Text("Asignar a", style = MaterialTheme.typography.titleSmall)
     Row(
         modifier = Modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -341,17 +402,17 @@ private fun TaskForm(
     OutlinedTextField(
         value = state.taskDueTime,
         onValueChange = onDueTimeChange,
-        label = { Text("Due today at (HH:mm, optional)") },
+        label = { Text("Vence hoy a las (HH:mm, opcional)") },
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
     )
 }
 
 private fun EntryType.label(): String = when (this) {
-    EntryType.TEXT -> "Text"
-    EntryType.PHOTO -> "Photo"
-    EntryType.AUDIO -> "Voice"
-    EntryType.REMINDER -> "Reminder"
+    EntryType.TEXT -> "Texto"
+    EntryType.PHOTO -> "Foto"
+    EntryType.AUDIO -> "Voz"
+    EntryType.REMINDER -> "Recordatorio"
 }
 
 private fun hasPermission(context: Context, permission: String): Boolean =

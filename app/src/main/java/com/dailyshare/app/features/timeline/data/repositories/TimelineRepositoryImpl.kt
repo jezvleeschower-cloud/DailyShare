@@ -30,6 +30,10 @@ class TimelineRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun getEntryById(entryId: String): Result<TimelineEntry> = runCatching {
+        api.getEntryDetail(entryId).toDomain()
+    }
+
     override suspend fun updateEntry(
         entryId: String,
         title: String,

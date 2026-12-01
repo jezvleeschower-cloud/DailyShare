@@ -21,6 +21,9 @@ private class FakeTimelineRepository(
         }
     }
 
+    override suspend fun getEntryById(entryId: String): Result<TimelineEntry> =
+        Result.success(fakeEntry(id = entryId))
+
     override suspend fun updateEntry(entryId: String, title: String, content: String?, visibility: String): Result<Unit> =
         Result.success(Unit)
 

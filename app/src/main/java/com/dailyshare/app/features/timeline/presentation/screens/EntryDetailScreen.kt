@@ -1,6 +1,8 @@
 package com.dailyshare.app.features.timeline.presentation.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,6 +11,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -16,8 +21,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +37,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,16 +52,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.dailyshare.app.features.timeline.domain.entities.EntryType
 import com.dailyshare.app.features.timeline.domain.entities.VisibilityLevel
-import com.dailyshare.app.features.timeline.presentation.viewmodels.TimelineViewModel
+import com.dailyshare.app.features.timeline.presentation.viewmodels.EntryDetailViewModel
 
 @Composable
 fun EntryDetailScreen(
     entryId: String,
     onBack: () -> Unit,
-    viewModel: TimelineViewModel = hiltViewModel()
+    viewModel: EntryDetailViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val entry = state.entries.firstOrNull { it.id == entryId }
+    val entry = state.entry
+
+    LaunchedEffect(entryId) {
+        viewModel.load(entryId)
+    }
 
     var isEditing by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
@@ -107,6 +123,22 @@ fun EntryDetailScreen(
                     }
                 }
             }
+        }
+
+        if (state.isLoading && entry == null) {
+            Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
+            return@Column
+        }
+
+        if (state.errorMessage != null) {
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = state.errorMessage.orEmpty(),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium
+            )
         }
 
         if (entry == null) {
@@ -174,17 +206,86 @@ fun EntryDetailScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        if (entry.type == EntryType.PHOTO && !entry.mediaUrl.isNullOrBlank()) {
+        val photoUrls = entry.mediaItems
+            .filter { it.mediaType == "photo" && !it.url.isNullOrBlank() }
+            .mapNotNull { it.url }
+            .ifEmpty {
+                if (entry.type == EntryType.PHOTO && !entry.mediaUrl.isNullOrBlank()) listOf(entry.mediaUrl)
+                else emptyList()
+            }
+
+        if (photoUrls.isNotEmpty()) {
             Spacer(modifier = Modifier.height(16.dp))
-            AsyncImage(
-                model = entry.mediaUrl,
-                contentDescription = entry.title,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(4f / 3f)
-                    .clip(RoundedCornerShape(16.dp))
-            )
+            val pagerState = rememberPagerState(pageCount = { photoUrls.size })
+            Box(modifier = Modifier.fillMaxWidth()) {
+                HorizontalPager(state = pagerState, modifier = Modifier.fillMaxWidth()) { page ->
+                    AsyncImage(
+                        model = photoUrls[page],
+                        contentDescription = entry.title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(4f / 3f)
+                            .clip(RoundedCornerShape(16.dp))
+                    )
+                }
+                if (photoUrls.size > 1) {
+                    Text(
+                        text = "${pagerState.currentPage + 1}/${photoUrls.size}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(10.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.75f))
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+            }
+        }
+
+        val audioItem = entry.mediaItems.firstOrNull { it.mediaType == "audio" && !it.url.isNullOrBlank() }
+        val audioUrl = audioItem?.url ?: if (entry.type == EntryType.AUDIO) entry.mediaUrl else null
+        if (!audioUrl.isNullOrBlank()) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.GraphicEq,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        val dur = audioItem?.durationSeconds ?: entry.durationSeconds ?: 0
+                        Text(
+                            text = "Nota de voz · %02d:%02d".format(dur / 60, dur % 60),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                    Button(onClick = { viewModel.toggleAudioPlayback(audioUrl) }) {
+                        Icon(
+                            imageVector = if (state.isPlayingAudio) Icons.Default.Stop else Icons.Default.PlayArrow,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.size(6.dp))
+                        Text(if (state.isPlayingAudio) "Detener" else "Escuchar")
+                    }
+                }
+            }
         }
 
         if (!entry.content.isNullOrBlank()) {
