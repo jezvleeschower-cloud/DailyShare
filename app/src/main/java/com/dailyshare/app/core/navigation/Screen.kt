@@ -8,6 +8,7 @@ sealed class Screen(val route: String) {
     data object CreateAccount : Screen("create_account")
     data object CreateFamily : Screen("create_family")
     data object JoinFamily : Screen("join_family")
+    data object Contact : Screen("contact")
 
     // Main App Tabs
     data object Timeline : Screen("timeline")

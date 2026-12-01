@@ -6,15 +6,25 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Key
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dailyshare.app.features.onboarding.presentation.components.OnboardingTextField
+import com.dailyshare.app.features.onboarding.presentation.components.OnboardingTopBar
 import com.dailyshare.app.features.onboarding.presentation.viewmodels.OnboardingViewModel
 
 @Composable
@@ -23,23 +33,76 @@ fun JoinFamilyScreen(
     onJoinedOrSkipped: () -> Unit,
     viewModel: OnboardingViewModel = hiltViewModel()
 ) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(state.isCompleted) {
+        if (state.isCompleted) onJoinedOrSkipped()
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp)
+            .padding(horizontal = 24.dp, vertical = 12.dp)
     ) {
-        TextButton(onClick = onBack) { Text("Back") }
+        OnboardingTopBar(title = "Unirse a familia", onBack = onBack)
         Spacer(modifier = Modifier.height(16.dp))
-        Text("Enter your invite code", style = MaterialTheme.typography.headlineMedium)
-        Spacer(modifier = Modifier.height(8.dp))
-        Text("Ask the family administrator for the code and type it below.", style = MaterialTheme.typography.bodyMedium)
-        Spacer(modifier = Modifier.weight(1f))
-        Button(onClick = onJoinedOrSkipped, modifier = Modifier.fillMaxWidth()) {
-            Text("Join this family")
+        Text("Ingresa tu código de invitación", style = MaterialTheme.typography.headlineMedium)
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = "Pide el código al administrador de tu familia e ingrésalo abajo.",
+            style = MaterialTheme.typography.bodyMedium
+        )
+        Spacer(modifier = Modifier.height(24.dp))
+
+        OnboardingTextField(
+            label = "Código de invitación",
+            value = state.inviteCode,
+            onValueChange = viewModel::onInviteCodeChange,
+            placeholder = "DS-9482-FAM",
+            leadingIcon = Icons.Default.Key,
+            supportingText = "Ejemplo: DS-9482-FAM",
+            capitalization = KeyboardCapitalization.Characters
+        )
+
+        if (state.errorMessage != null) {
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = state.errorMessage.orEmpty(),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium
+            )
         }
-        Spacer(modifier = Modifier.height(8.dp))
-        OutlinedButton(onClick = onJoinedOrSkipped, modifier = Modifier.fillMaxWidth()) {
-            Text("Continue without a family")
+
+        Spacer(modifier = Modifier.weight(1f))
+
+        Button(
+            onClick = viewModel::joinFamily,
+            enabled = !state.isLoading,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(50.dp),
+            shape = RoundedCornerShape(25.dp)
+        ) {
+            if (state.isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Text("Unirme a esta familia")
+            }
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        OutlinedButton(
+            onClick = onJoinedOrSkipped,
+            enabled = !state.isLoading,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(50.dp),
+            shape = RoundedCornerShape(25.dp)
+        ) {
+            Text("Continuar sin familia")
         }
     }
 }

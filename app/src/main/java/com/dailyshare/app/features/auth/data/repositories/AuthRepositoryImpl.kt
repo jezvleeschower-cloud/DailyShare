@@ -1,5 +1,6 @@
 package com.dailyshare.app.features.auth.data.repositories
 
+import com.dailyshare.app.core.session.SessionManager
 import com.dailyshare.app.features.auth.data.datasources.remote.api.AuthApi
 import com.dailyshare.app.features.auth.data.datasources.remote.mapper.toDomain
 import com.dailyshare.app.features.auth.data.datasources.remote.models.LoginRequestDto
@@ -9,10 +10,18 @@ import com.dailyshare.app.features.auth.domain.repositories.AuthRepository
 import javax.inject.Inject
 
 class AuthRepositoryImpl @Inject constructor(
-    private val api: AuthApi
+    private val api: AuthApi,
+    private val sessionManager: SessionManager
 ) : AuthRepository {
     override suspend fun signIn(email: String, password: String): Result<UserSession> = runCatching {
-        api.login(LoginRequestDto(email, password)).toDomain()
+        val session = api.login(LoginRequestDto(email, password)).toDomain()
+        sessionManager.saveSession(
+            userId = session.userId,
+            email = session.email,
+            displayName = session.displayName,
+            token = session.accessToken
+        )
+        session
     }
 
     override suspend fun register(
@@ -20,6 +29,13 @@ class AuthRepositoryImpl @Inject constructor(
         password: String,
         displayName: String
     ): Result<UserSession> = runCatching {
-        api.register(RegisterRequestDto(email, password, displayName)).toDomain()
+        val session = api.register(RegisterRequestDto(email, password, displayName)).toDomain()
+        sessionManager.saveSession(
+            userId = session.userId,
+            email = session.email,
+            displayName = session.displayName,
+            token = session.accessToken
+        )
+        session
     }
 }

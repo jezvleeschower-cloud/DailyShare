@@ -1,18 +1,67 @@
 package com.dailyshare.app.features.auth.presentation.viewmodels
 
 import androidx.lifecycle.ViewModel
-import com.dailyshare.app.features.auth.domain.repositories.AuthRepository
+import androidx.lifecycle.viewModelScope
+import com.dailyshare.app.features.auth.domain.entities.UserSession
+import com.dailyshare.app.features.auth.domain.usecases.RegisterUseCase
+import com.dailyshare.app.features.auth.domain.usecases.SignInUseCase
 import com.dailyshare.app.features.auth.presentation.screens.AuthUIState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class AuthViewModel @Inject constructor(
-    private val authRepository: AuthRepository
+    private val signInUseCase: SignInUseCase,
+    private val registerUseCase: RegisterUseCase
 ) : ViewModel() {
+
     private val _uiState = MutableStateFlow(AuthUIState())
     val uiState: StateFlow<AuthUIState> = _uiState.asStateFlow()
+
+    fun onFullNameChange(value: String) = _uiState.update { it.copy(fullName = value, errorMessage = null) }
+    fun onEmailChange(value: String) = _uiState.update { it.copy(email = value, errorMessage = null) }
+    fun onPasswordChange(value: String) = _uiState.update { it.copy(password = value, errorMessage = null) }
+    fun togglePasswordVisibility() = _uiState.update { it.copy(isPasswordVisible = !it.isPasswordVisible) }
+    fun toggleAcceptedTerms(checked: Boolean) = _uiState.update { it.copy(acceptedTerms = checked, errorMessage = null) }
+
+    fun signIn() {
+        val current = _uiState.value
+        executeAuthAction { signInUseCase(current.email, current.password) }
+    }
+
+    fun register() {
+        val current = _uiState.value
+        executeAuthAction {
+            registerUseCase(
+                displayName = current.fullName,
+                email = current.email,
+                password = current.password,
+                acceptedTerms = current.acceptedTerms
+            )
+        }
+    }
+
+    private fun executeAuthAction(action: suspend () -> Result<UserSession>) {
+        if (_uiState.value.isLoading) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            action()
+                .onSuccess { session ->
+                    _uiState.update { it.copy(isLoading = false, session = session) }
+                }
+                .onFailure { error ->
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            errorMessage = error.message ?: "Authentication failed."
+                        )
+                    }
+                }
+        }
+    }
 }
