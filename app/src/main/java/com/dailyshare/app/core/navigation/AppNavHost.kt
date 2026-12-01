@@ -11,6 +11,7 @@ import com.dailyshare.app.features.auth.presentation.screens.CreateAccountScreen
 import com.dailyshare.app.features.auth.presentation.screens.SignInScreen
 import com.dailyshare.app.features.auth.presentation.screens.WelcomeScreen
 import com.dailyshare.app.features.calendar.presentation.screens.CalendarScreen
+import com.dailyshare.app.features.contact.presentation.screens.ContactScreen
 import com.dailyshare.app.features.entry_editor.presentation.screens.EntryEditorScreen
 import com.dailyshare.app.features.family_group.presentation.screens.FamilyGroupScreen
 import com.dailyshare.app.features.family_hub.presentation.screens.FamilyHubScreen
@@ -96,6 +97,11 @@ fun AppNavHost(
         }
         composable(Screen.FamilyGroup.route) {
             FamilyGroupScreen(
+                onBack = { navController.popBackStack() }
+            )
+        }
+        composable(Screen.Contact.route) {
+            ContactScreen(
                 onBack = { navController.popBackStack() }
             )
         }

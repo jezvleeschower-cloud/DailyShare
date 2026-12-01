@@ -1,4 +1,4 @@
-package com.up.dailyshare
+package com.dailyshare.app
 
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -17,8 +17,8 @@ import org.junit.Assert.*
 class ExampleInstrumentedTest {
     @Test
     fun useAppContext() {
-        // Context of the app under test.
+        // contexto de la app bajo contxto
         val appContext = InstrumentationRegistry.getInstrumentation().targetContext
-        assertEquals("com.up.dailyshare", appContext.packageName)
+        assertEquals("com.dailyshare.app", appContext.packageName)
     }
 }

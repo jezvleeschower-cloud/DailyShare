@@ -60,12 +60,12 @@ fun WelcomeScreen(
             }
             Spacer(modifier = Modifier.height(20.dp))
             Text(
-                text = "Your day, your family,\nall in one place.",
+                text = "Tu día, tu familia,\ntodo en un solo lugar.",
                 style = MaterialTheme.typography.headlineMedium
             )
             Spacer(modifier = Modifier.height(10.dp))
             Text(
-                text = "Write notes, record your voice, keep photos and organize everyone's to-dos at home.",
+                text = "Escribe notas, graba tu voz, guarda fotos y organiza los pendientes de todos en casa.",
                 style = MaterialTheme.typography.bodyMedium
             )
             Spacer(modifier = Modifier.height(24.dp))
@@ -76,7 +76,7 @@ fun WelcomeScreen(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    FeaturePill(icon = Icons.Default.GraphicEq, text = "Voice note · 01:24")
+                    FeaturePill(icon = Icons.Default.GraphicEq, text = "Nota de voz · 01:24")
                     Spacer(modifier = Modifier.height(12.dp))
                     Box(
                         modifier = Modifier
@@ -87,12 +87,12 @@ fun WelcomeScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "Daily moments & shared memories",
+                            text = "Momentos diarios y recuerdos compartidos",
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
                     Spacer(modifier = Modifier.height(12.dp))
-                    FeaturePill(icon = Icons.Default.People, text = "Shared with family")
+                    FeaturePill(icon = Icons.Default.People, text = "Compartido en familia")
                 }
             }
         }
@@ -105,7 +105,7 @@ fun WelcomeScreen(
                     .height(50.dp),
                 shape = RoundedCornerShape(25.dp)
             ) {
-                Text("Create account")
+                Text("Crear cuenta")
             }
             Spacer(modifier = Modifier.height(10.dp))
             OutlinedButton(
@@ -115,11 +115,11 @@ fun WelcomeScreen(
                     .height(50.dp),
                 shape = RoundedCornerShape(25.dp)
             ) {
-                Text("I already have an account")
+                Text("Ya tengo una cuenta")
             }
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = "By continuing you accept the Terms and Privacy Policy",
+                text = "Al continuar aceptas los Términos y la Política de Privacidad",
                 style = MaterialTheme.typography.labelMedium,
                 textAlign = TextAlign.Center
             )

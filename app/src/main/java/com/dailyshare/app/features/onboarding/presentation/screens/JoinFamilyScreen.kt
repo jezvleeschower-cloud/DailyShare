@@ -44,23 +44,23 @@ fun JoinFamilyScreen(
             .fillMaxSize()
             .padding(horizontal = 24.dp, vertical = 12.dp)
     ) {
-        OnboardingTopBar(title = "Join family", onBack = onBack)
+        OnboardingTopBar(title = "Unirse a familia", onBack = onBack)
         Spacer(modifier = Modifier.height(16.dp))
-        Text("Enter your invite code", style = MaterialTheme.typography.headlineMedium)
+        Text("Ingresa tu código de invitación", style = MaterialTheme.typography.headlineMedium)
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "Ask the family administrator for the code and type it below.",
+            text = "Pide el código al administrador de tu familia e ingrésalo abajo.",
             style = MaterialTheme.typography.bodyMedium
         )
         Spacer(modifier = Modifier.height(24.dp))
 
         OnboardingTextField(
-            label = "Invite code",
+            label = "Código de invitación",
             value = state.inviteCode,
             onValueChange = viewModel::onInviteCodeChange,
             placeholder = "DS-9482-FAM",
             leadingIcon = Icons.Default.Key,
-            supportingText = "Example: DS-9482-FAM",
+            supportingText = "Ejemplo: DS-9482-FAM",
             capitalization = KeyboardCapitalization.Characters
         )
 
@@ -90,7 +90,7 @@ fun JoinFamilyScreen(
                     strokeWidth = 2.dp
                 )
             } else {
-                Text("Join this family")
+                Text("Unirme a esta familia")
             }
         }
         Spacer(modifier = Modifier.height(10.dp))
@@ -102,7 +102,7 @@ fun JoinFamilyScreen(
                 .height(50.dp),
             shape = RoundedCornerShape(25.dp)
         ) {
-            Text("Continue without a family")
+            Text("Continuar sin familia")
         }
     }
 }

@@ -50,18 +50,18 @@ fun CreateAccountScreen(
             .fillMaxSize()
             .padding(horizontal = 24.dp, vertical = 12.dp)
     ) {
-        AuthTopBar(title = "Create account", onBack = onBack)
+        AuthTopBar(title = "Crear cuenta", onBack = onBack)
         Spacer(modifier = Modifier.height(16.dp))
-        Text("Tell us about you", style = MaterialTheme.typography.headlineMedium)
+        Text("Cuéntanos sobre ti", style = MaterialTheme.typography.headlineMedium)
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "You're setting up your DailyShare account.",
+            text = "Estás configurando tu cuenta de DailyShare.",
             style = MaterialTheme.typography.bodyMedium
         )
         Spacer(modifier = Modifier.height(20.dp))
 
         AuthTextField(
-            label = "Full name",
+            label = "Nombre completo",
             value = state.fullName,
             onValueChange = viewModel::onFullNameChange,
             placeholder = "Elena Rivera",
@@ -69,7 +69,7 @@ fun CreateAccountScreen(
         )
         Spacer(modifier = Modifier.height(14.dp))
         AuthTextField(
-            label = "Email",
+            label = "Correo electrónico",
             value = state.email,
             onValueChange = viewModel::onEmailChange,
             placeholder = "elena@rivera.family",
@@ -78,7 +78,7 @@ fun CreateAccountScreen(
         )
         Spacer(modifier = Modifier.height(14.dp))
         AuthTextField(
-            label = "Password",
+            label = "Contraseña",
             value = state.password,
             onValueChange = viewModel::onPasswordChange,
             placeholder = "••••••••",
@@ -87,7 +87,7 @@ fun CreateAccountScreen(
             isPassword = true,
             isPasswordVisible = state.isPasswordVisible,
             onTogglePasswordVisibility = viewModel::togglePasswordVisibility,
-            supportingText = "At least 8 characters and one number"
+            supportingText = "Mínimo 8 caracteres y al menos un número"
         )
         Spacer(modifier = Modifier.height(10.dp))
 
@@ -97,7 +97,7 @@ fun CreateAccountScreen(
                 onCheckedChange = viewModel::toggleAcceptedTerms
             )
             Text(
-                text = "I accept the Terms and Privacy Policy",
+                text = "Acepto los Términos y la Política de Privacidad",
                 style = MaterialTheme.typography.bodyMedium
             )
         }
@@ -128,7 +128,7 @@ fun CreateAccountScreen(
                     strokeWidth = 2.dp
                 )
             } else {
-                Text("Create account")
+                Text("Crear cuenta")
             }
         }
 
@@ -136,7 +136,7 @@ fun CreateAccountScreen(
             onClick = onSignIn,
             modifier = Modifier.align(Alignment.CenterHorizontally)
         ) {
-            Text("Already have an account? Sign in")
+            Text("¿Ya tienes cuenta? Inicia sesión")
         }
     }
 }

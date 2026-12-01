@@ -52,18 +52,18 @@ fun SignInScreen(
             .fillMaxSize()
             .padding(horizontal = 24.dp, vertical = 12.dp)
     ) {
-        AuthTopBar(title = "Sign in", onBack = onBack)
+        AuthTopBar(title = "Iniciar sesión", onBack = onBack)
         Spacer(modifier = Modifier.height(16.dp))
-        Text("Welcome back", style = MaterialTheme.typography.headlineMedium)
+        Text("Bienvenido de nuevo", style = MaterialTheme.typography.headlineMedium)
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "Sign in to see your day, your family's tasks and the shared board.",
+            text = "Inicia sesión para ver tu día, las tareas de tu familia y el tablero compartido.",
             style = MaterialTheme.typography.bodyMedium
         )
         Spacer(modifier = Modifier.height(24.dp))
 
         AuthTextField(
-            label = "Email",
+            label = "Correo electrónico",
             value = state.email,
             onValueChange = viewModel::onEmailChange,
             placeholder = "elena@rivera.family",
@@ -72,7 +72,7 @@ fun SignInScreen(
         )
         Spacer(modifier = Modifier.height(16.dp))
         AuthTextField(
-            label = "Password",
+            label = "Contraseña",
             value = state.password,
             onValueChange = viewModel::onPasswordChange,
             placeholder = "••••••••",
@@ -109,7 +109,7 @@ fun SignInScreen(
                     strokeWidth = 2.dp
                 )
             } else {
-                Text("Sign in")
+                Text("Iniciar sesión")
             }
         }
 
@@ -120,7 +120,7 @@ fun SignInScreen(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             HorizontalDivider(modifier = Modifier.weight(1f))
-            Text("or", style = MaterialTheme.typography.labelMedium)
+            Text("o", style = MaterialTheme.typography.labelMedium)
             HorizontalDivider(modifier = Modifier.weight(1f))
         }
         Spacer(modifier = Modifier.height(14.dp))
@@ -132,14 +132,14 @@ fun SignInScreen(
                 .height(48.dp),
             shape = RoundedCornerShape(24.dp)
         ) {
-            Text("Join with an invite code")
+            Text("Unirme con un código de invitación")
         }
 
         TextButton(
             onClick = onCreateAccount,
             modifier = Modifier.align(Alignment.CenterHorizontally)
         ) {
-            Text("New here? Create account")
+            Text("¿Eres nuevo? Crear cuenta")
         }
     }
 }

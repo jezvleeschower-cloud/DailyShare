@@ -37,27 +37,27 @@ fun AccountTypeScreen(
             .fillMaxSize()
             .padding(horizontal = 24.dp, vertical = 12.dp)
     ) {
-        OnboardingTopBar(title = "Account type", onBack = onBack)
+        OnboardingTopBar(title = "Tipo de cuenta", onBack = onBack)
         Spacer(modifier = Modifier.height(16.dp))
-        Text("How will you use the app?", style = MaterialTheme.typography.headlineMedium)
+        Text("¿Cómo usarás la app?", style = MaterialTheme.typography.headlineMedium)
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "Choose how you want to set up your DailyShare experience.",
+            text = "Elige cómo quieres configurar tu experiencia en DailyShare.",
             style = MaterialTheme.typography.bodyMedium
         )
         Spacer(modifier = Modifier.height(24.dp))
 
         RoleOptionCard(
-            title = "Family administrator",
-            description = "Create a family group, invite members and assign shared tasks.",
+            title = "Administrador familiar",
+            description = "Crea un grupo familiar, invita miembros y asigna tareas compartidas.",
             icon = Icons.Default.Groups,
             isSelected = state.selectedRole == AccountRole.FAMILY_ADMIN,
             onClick = { viewModel.selectRole(AccountRole.FAMILY_ADMIN) }
         )
         Spacer(modifier = Modifier.height(14.dp))
         RoleOptionCard(
-            title = "Regular user",
-            description = "Keep your personal daily journal or join an existing family with a code.",
+            title = "Usuario regular",
+            description = "Lleva tu diario personal o únete a una familia existente con un código.",
             icon = Icons.Default.Person,
             isSelected = state.selectedRole == AccountRole.REGULAR_USER,
             onClick = { viewModel.selectRole(AccountRole.REGULAR_USER) }
@@ -72,7 +72,7 @@ fun AccountTypeScreen(
                 .height(50.dp),
             shape = RoundedCornerShape(25.dp)
         ) {
-            Text("Continue")
+            Text("Continuar")
         }
     }
 }

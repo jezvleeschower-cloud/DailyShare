@@ -42,23 +42,23 @@ fun CreateFamilyScreen(
             .fillMaxSize()
             .padding(horizontal = 24.dp, vertical = 12.dp)
     ) {
-        OnboardingTopBar(title = "Create family", onBack = onBack)
+        OnboardingTopBar(title = "Crear familia", onBack = onBack)
         Spacer(modifier = Modifier.height(16.dp))
-        Text("Name your family", style = MaterialTheme.typography.headlineMedium)
+        Text("Nombra tu familia", style = MaterialTheme.typography.headlineMedium)
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "Create your family group so everyone can share moments and tasks.",
+            text = "Crea tu grupo familiar para compartir momentos y tareas.",
             style = MaterialTheme.typography.bodyMedium
         )
         Spacer(modifier = Modifier.height(24.dp))
 
         OnboardingTextField(
-            label = "Family name",
+            label = "Nombre de la familia",
             value = state.familyName,
             onValueChange = viewModel::onFamilyNameChange,
-            placeholder = "Rivera Family",
+            placeholder = "Familia Rivera",
             leadingIcon = Icons.Default.Home,
-            supportingText = "You will be assigned as the family leader."
+            supportingText = "Serás asignado como líder de la familia."
         )
 
         if (state.errorMessage != null) {
@@ -87,7 +87,7 @@ fun CreateFamilyScreen(
                     strokeWidth = 2.dp
                 )
             } else {
-                Text("Create family")
+                Text("Crear familia")
             }
         }
     }

@@ -109,8 +109,8 @@ private fun TimelineHeader(
     val dayLabel = parsedDate?.let {
         val dayOfWeek = it.format(DateTimeFormatter.ofPattern("EEEE", Locale.getDefault()))
         val monthDay = it.format(DateTimeFormatter.ofPattern("MMM d", Locale.getDefault()))
-        "Today · $dayOfWeek, $monthDay · $entriesCount entries"
-    } ?: "Today · $date · $entriesCount entries"
+        "Hoy · $dayOfWeek, $monthDay · $entriesCount entradas"
+    } ?: "Hoy · $date · $entriesCount entradas"
 
     Column(
         modifier = modifier
@@ -149,10 +149,10 @@ private fun EntryList(
     if (entries.isEmpty()) {
         Box(modifier = modifier, contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("No entries yet", style = MaterialTheme.typography.titleMedium)
+                Text("Sin entradas aún", style = MaterialTheme.typography.titleMedium)
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "Tap + to add your first note, photo or reminder.",
+                    text = "Toca + para agregar tu primera nota, foto o recordatorio.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

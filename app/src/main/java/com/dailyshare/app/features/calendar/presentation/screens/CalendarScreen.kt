@@ -51,7 +51,7 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val DAY_LABELS = listOf("Su", "Mo", "Tu", "We", "Th", "Fr", "Sa")
+private val DAY_LABELS = listOf("Do", "Lu", "Ma", "Mi", "Ju", "Vi", "Sá")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -270,7 +270,7 @@ private fun DaySummarySheet(date: String, summary: DaySummary?, isLoading: Boole
 
         if (summary == null) {
             Spacer(modifier = Modifier.height(12.dp))
-            Text("No activity recorded for this day.", style = MaterialTheme.typography.bodyMedium,
+            Text("No hay actividad registrada para este día.", style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(modifier = Modifier.height(24.dp))
             return@Column
@@ -280,10 +280,10 @@ private fun DaySummarySheet(date: String, summary: DaySummary?, isLoading: Boole
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = buildString {
-                if (summary.photosCount > 0) append("${summary.photosCount} photo${if (summary.photosCount > 1) "s" else ""}  ")
+                if (summary.photosCount > 0) append("${summary.photosCount} foto${if (summary.photosCount > 1) "s" else ""}  ")
                 if (summary.audioCount > 0) append("${summary.audioCount} audio  ")
-                if (summary.notificationsCount > 0) append("${summary.notificationsCount} reminder${if (summary.notificationsCount > 1) "s" else ""}")
-            }.trim().ifEmpty { "No entries" },
+                if (summary.notificationsCount > 0) append("${summary.notificationsCount} recordatorio${if (summary.notificationsCount > 1) "s" else ""}")
+            }.trim().ifEmpty { "Sin entradas" },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -291,15 +291,15 @@ private fun DaySummarySheet(date: String, summary: DaySummary?, isLoading: Boole
         // Photos
         if (summary.photos.isNotEmpty()) {
             Spacer(modifier = Modifier.height(16.dp))
-            SummarySection(icon = { Icon(Icons.Default.PhotoCamera, contentDescription = null, modifier = Modifier.size(16.dp)) }, title = "Photos")
+            SummarySection(icon = { Icon(Icons.Default.PhotoCamera, contentDescription = null, modifier = Modifier.size(16.dp)) }, title = "Fotos")
             HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
-            Text("${summary.photos.size} photo(s)", style = MaterialTheme.typography.bodyMedium)
+            Text("${summary.photos.size} foto(s)", style = MaterialTheme.typography.bodyMedium)
         }
 
         // Voice memos
         if (summary.voiceMemos.isNotEmpty()) {
             Spacer(modifier = Modifier.height(16.dp))
-            SummarySection(icon = { Icon(Icons.Default.GraphicEq, contentDescription = null, modifier = Modifier.size(16.dp)) }, title = "Voice Memos")
+            SummarySection(icon = { Icon(Icons.Default.GraphicEq, contentDescription = null, modifier = Modifier.size(16.dp)) }, title = "Notas de voz")
             HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
             LazyColumn(modifier = Modifier.height((summary.voiceMemos.size * 36).coerceAtMost(144).dp)) {
                 items(summary.voiceMemos) { memo ->
@@ -318,7 +318,7 @@ private fun DaySummarySheet(date: String, summary: DaySummary?, isLoading: Boole
         // Notifications
         if (summary.scheduledNotifications.isNotEmpty()) {
             Spacer(modifier = Modifier.height(16.dp))
-            SummarySection(icon = { Icon(Icons.Default.Notifications, contentDescription = null, modifier = Modifier.size(16.dp)) }, title = "Reminders")
+            SummarySection(icon = { Icon(Icons.Default.Notifications, contentDescription = null, modifier = Modifier.size(16.dp)) }, title = "Recordatorios")
             HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
             summary.scheduledNotifications.forEach { notif ->
                 Row(modifier = Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {

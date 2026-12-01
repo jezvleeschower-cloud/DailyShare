@@ -171,8 +171,8 @@ private fun EntryTypeIcon(type: EntryType) {
 @Composable
 private fun VisibilityBadge(visibility: VisibilityLevel) {
     val (icon, label) = when (visibility) {
-        VisibilityLevel.ONLY_ME -> Icons.Default.Lock to "Only me"
-        VisibilityLevel.FAMILY_SHARED -> Icons.Default.People to "Family"
+        VisibilityLevel.ONLY_ME -> Icons.Default.Lock to "Solo yo"
+        VisibilityLevel.FAMILY_SHARED -> Icons.Default.People to "Familia"
     }
     Row(
         verticalAlignment = Alignment.CenterVertically,
