@@ -33,6 +33,11 @@ private class FakeAuthRepository : AuthRepository {
             )
         )
     }
+
+    var loggedOut = false
+    override fun logout() {
+        loggedOut = true
+    }
 }
 
 class AuthUseCasesTest {

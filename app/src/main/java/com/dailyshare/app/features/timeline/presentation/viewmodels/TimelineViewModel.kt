@@ -2,6 +2,7 @@ package com.dailyshare.app.features.timeline.presentation.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dailyshare.app.features.auth.domain.usecases.LogoutUseCase
 import com.dailyshare.app.features.timeline.domain.usecases.GetTimelineEntriesUseCase
 import com.dailyshare.app.features.timeline.presentation.screens.TimelineUIState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -14,7 +15,8 @@ import javax.inject.Inject
 
 @HiltViewModel
 class TimelineViewModel @Inject constructor(
-    private val getTimelineEntriesUseCase: GetTimelineEntriesUseCase
+    private val getTimelineEntriesUseCase: GetTimelineEntriesUseCase,
+    private val logoutUseCase: LogoutUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(TimelineUIState())
@@ -27,6 +29,10 @@ class TimelineViewModel @Inject constructor(
     fun selectDate(date: String) {
         _uiState.update { it.copy(selectedDate = date, errorMessage = null) }
         loadEntries()
+    }
+
+    fun logout() {
+        logoutUseCase()
     }
 
     fun loadEntries() {

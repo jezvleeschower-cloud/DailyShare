@@ -12,17 +12,24 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -37,9 +44,34 @@ import java.util.Locale
 @Composable
 fun TimelineScreen(
     onAddEntry: () -> Unit,
+    onEntryClick: (String) -> Unit = {},
+    onLoggedOut: () -> Unit = {},
     viewModel: TimelineViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var showLogoutDialog by remember { mutableStateOf(false) }
+
+    if (showLogoutDialog) {
+        AlertDialog(
+            onDismissRequest = { showLogoutDialog = false },
+            title = { Text("¿Cerrar sesión?") },
+            text = { Text("Se cerrará tu sesión actual en este dispositivo.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showLogoutDialog = false
+                    viewModel.logout()
+                    onLoggedOut()
+                }) {
+                    Text("Cerrar sesión")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLogoutDialog = false }) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -48,7 +80,8 @@ fun TimelineScreen(
                 date = state.selectedDate,
                 entriesCount = state.entries.size,
                 isLoading = state.isLoading,
-                onRefresh = viewModel::loadEntries
+                onRefresh = viewModel::loadEntries,
+                onLogoutClick = { showLogoutDialog = true }
             )
 
             // Error message
@@ -72,6 +105,7 @@ fun TimelineScreen(
             } else {
                 EntryList(
                     entries = state.entries,
+                    onEntryClick = onEntryClick,
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -97,6 +131,7 @@ private fun TimelineHeader(
     entriesCount: Int,
     isLoading: Boolean,
     onRefresh: () -> Unit,
+    onLogoutClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val parsedDate = runCatching {
@@ -127,14 +162,16 @@ private fun TimelineHeader(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            IconButton(
-                onClick = onRefresh,
-                modifier = Modifier.align(Alignment.CenterEnd)
-            ) {
-                if (isLoading) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                } else {
-                    Icon(Icons.Default.Refresh, contentDescription = "Refresh")
+            Row(modifier = Modifier.align(Alignment.CenterEnd)) {
+                IconButton(onClick = onRefresh) {
+                    if (isLoading) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                    } else {
+                        Icon(Icons.Default.Refresh, contentDescription = "Refresh")
+                    }
+                }
+                IconButton(onClick = onLogoutClick) {
+                    Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Cerrar sesión")
                 }
             }
         }
@@ -144,6 +181,7 @@ private fun TimelineHeader(
 @Composable
 private fun EntryList(
     entries: List<com.dailyshare.app.features.timeline.domain.entities.TimelineEntry>,
+    onEntryClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     if (entries.isEmpty()) {
@@ -166,7 +204,10 @@ private fun EntryList(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         items(entries, key = { it.id }) { entry ->
-            EntryCard(entry = entry)
+            EntryCard(
+                entry = entry,
+                onClick = { onEntryClick(entry.id) }
+            )
         }
     }
 }

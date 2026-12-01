@@ -38,4 +38,8 @@ class AuthRepositoryImpl @Inject constructor(
         )
         session
     }
+
+    override fun logout() {
+        sessionManager.clearSession()
+    }
 }

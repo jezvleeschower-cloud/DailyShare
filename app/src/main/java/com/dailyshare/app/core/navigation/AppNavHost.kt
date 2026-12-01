@@ -18,6 +18,7 @@ import com.dailyshare.app.features.family_hub.presentation.screens.FamilyHubScre
 import com.dailyshare.app.features.onboarding.presentation.screens.AccountTypeScreen
 import com.dailyshare.app.features.onboarding.presentation.screens.CreateFamilyScreen
 import com.dailyshare.app.features.onboarding.presentation.screens.JoinFamilyScreen
+import com.dailyshare.app.features.timeline.presentation.screens.EntryDetailScreen
 import com.dailyshare.app.features.timeline.presentation.screens.TimelineScreen
 
 @Composable
@@ -83,7 +84,23 @@ fun AppNavHost(
         }
         composable(Screen.Timeline.route) {
             TimelineScreen(
-                onAddEntry = { navController.navigate(Screen.EntryEditor.createRoute(isTask = false)) }
+                onAddEntry = { navController.navigate(Screen.EntryEditor.createRoute(isTask = false)) },
+                onEntryClick = { entryId -> navController.navigate(Screen.EntryDetail.createRoute(entryId)) },
+                onLoggedOut = {
+                    navController.navigate(Screen.Welcome.route) {
+                        popUpTo(0) { inclusive = true }
+                    }
+                }
+            )
+        }
+        composable(
+            route = Screen.EntryDetail.route,
+            arguments = listOf(navArgument("entryId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val entryId = backStackEntry.arguments?.getString("entryId").orEmpty()
+            EntryDetailScreen(
+                entryId = entryId,
+                onBack = { navController.popBackStack() }
             )
         }
         composable(Screen.Calendar.route) {

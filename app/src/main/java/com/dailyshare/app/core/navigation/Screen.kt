@@ -20,4 +20,7 @@ sealed class Screen(val route: String) {
     data object EntryEditor : Screen("entry_editor?isTask={isTask}") {
         fun createRoute(isTask: Boolean = false) = "entry_editor?isTask=$isTask"
     }
+    data object EntryDetail : Screen("entry_detail/{entryId}") {
+        fun createRoute(entryId: String) = "entry_detail/$entryId"
+    }
 }
