@@ -22,10 +22,10 @@ private data class BottomNavItem(
 )
 
 private val bottomNavItems = listOf(
-    BottomNavItem("Timeline", Screen.Timeline.route, Icons.Default.Home),
-    BottomNavItem("Calendar", Screen.Calendar.route, Icons.Default.CalendarMonth),
-    BottomNavItem("Family Hub", Screen.FamilyHub.route, Icons.Default.Diversity3),
-    BottomNavItem("Group", Screen.FamilyGroup.route, Icons.Default.Settings)
+    BottomNavItem("Inicio", Screen.Timeline.route, Icons.Default.Home),
+    BottomNavItem("Calendario", Screen.Calendar.route, Icons.Default.CalendarMonth),
+    BottomNavItem("Familia", Screen.FamilyHub.route, Icons.Default.Diversity3),
+    BottomNavItem("Grupo", Screen.FamilyGroup.route, Icons.Default.Settings)
 )
 
 @Composable

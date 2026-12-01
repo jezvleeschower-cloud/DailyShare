@@ -3,12 +3,13 @@ package com.dailyshare.app.ui.theme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 
 private val DailyShareColorScheme = lightColorScheme(
     primary = EspressoPrimary,
-    onPrimary = EspressoOnPrimary,
+    onPrimary = Color.White,
     secondary = TaupeSecondary,
-    onSecondary = EspressoOnPrimary,
+    onSecondary = Color.White,
     background = CreamBackground,
     onBackground = InkText,
     surface = WarmSurface,

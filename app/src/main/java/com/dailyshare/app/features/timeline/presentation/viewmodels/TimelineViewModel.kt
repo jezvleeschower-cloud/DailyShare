@@ -3,7 +3,9 @@ package com.dailyshare.app.features.timeline.presentation.viewmodels
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dailyshare.app.features.auth.domain.usecases.LogoutUseCase
+import com.dailyshare.app.features.timeline.domain.usecases.DeleteEntryUseCase
 import com.dailyshare.app.features.timeline.domain.usecases.GetTimelineEntriesUseCase
+import com.dailyshare.app.features.timeline.domain.usecases.UpdateEntryUseCase
 import com.dailyshare.app.features.timeline.presentation.screens.TimelineUIState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,6 +18,8 @@ import javax.inject.Inject
 @HiltViewModel
 class TimelineViewModel @Inject constructor(
     private val getTimelineEntriesUseCase: GetTimelineEntriesUseCase,
+    private val updateEntryUseCase: UpdateEntryUseCase,
+    private val deleteEntryUseCase: DeleteEntryUseCase,
     private val logoutUseCase: LogoutUseCase
 ) : ViewModel() {
 
@@ -33,6 +37,34 @@ class TimelineViewModel @Inject constructor(
 
     fun logout() {
         logoutUseCase()
+    }
+
+    fun updateEntry(entryId: String, title: String, content: String?, visibility: String, onDone: () -> Unit) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            updateEntryUseCase(entryId, title, content, visibility)
+                .onSuccess {
+                    loadEntries()
+                    onDone()
+                }
+                .onFailure { error ->
+                    _uiState.update { it.copy(isLoading = false, errorMessage = error.message) }
+                }
+        }
+    }
+
+    fun deleteEntry(entryId: String, onDone: () -> Unit) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            deleteEntryUseCase(entryId)
+                .onSuccess {
+                    loadEntries()
+                    onDone()
+                }
+                .onFailure { error ->
+                    _uiState.update { it.copy(isLoading = false, errorMessage = error.message) }
+                }
+        }
     }
 
     fun loadEntries() {

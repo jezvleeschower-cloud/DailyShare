@@ -20,6 +20,12 @@ private class FakeTimelineRepository(
             Result.success(entries)
         }
     }
+
+    override suspend fun updateEntry(entryId: String, title: String, content: String?, visibility: String): Result<Unit> =
+        Result.success(Unit)
+
+    override suspend fun deleteEntry(entryId: String): Result<Unit> =
+        Result.success(Unit)
 }
 
 private fun fakeEntry(
