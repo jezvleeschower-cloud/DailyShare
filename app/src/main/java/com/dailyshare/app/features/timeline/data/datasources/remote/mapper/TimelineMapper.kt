@@ -7,10 +7,10 @@ import com.dailyshare.app.features.timeline.domain.entities.TimelineMediaItem
 import com.dailyshare.app.features.timeline.domain.entities.VisibilityLevel
 
 fun EntryDto.toDomain(): TimelineEntry {
-    val mappedItems = mediaItems.map {
+    val mappedItems = (mediaItems ?: emptyList()).map {
         TimelineMediaItem(
             id = it.id,
-            mediaType = it.mediaType ?: entryType.lowercase(),
+            mediaType = it.mediaType ?: entryType.orEmpty().lowercase(),
             url = it.url,
             thumbnailUrl = it.thumbnailUrl ?: it.url,
             durationSeconds = it.durationSeconds,
@@ -19,16 +19,16 @@ fun EntryDto.toDomain(): TimelineEntry {
     }
     return TimelineEntry(
         id = id,
-        type = when (entryType.lowercase()) {
+        type = when (entryType.orEmpty().lowercase()) {
             "photo" -> EntryType.PHOTO
             "audio" -> EntryType.AUDIO
             "reminder" -> EntryType.REMINDER
             else -> EntryType.TEXT
         },
-        title = title,
+        title = title.orEmpty(),
         content = content,
         visibility = if (visibility == "family_shared") VisibilityLevel.FAMILY_SHARED else VisibilityLevel.ONLY_ME,
-        occurredAt = occurredAt,
+        occurredAt = occurredAt.orEmpty(),
         mediaUrl = media?.url ?: mappedItems.firstOrNull()?.url,
         mediaItems = mappedItems,
         durationSeconds = media?.durationSeconds ?: mappedItems.firstOrNull { it.durationSeconds != null }?.durationSeconds,

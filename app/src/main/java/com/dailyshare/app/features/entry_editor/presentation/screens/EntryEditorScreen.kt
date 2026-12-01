@@ -7,11 +7,16 @@ import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,24 +24,39 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import coil.compose.AsyncImage
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Alarm
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,16 +66,25 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
 import com.dailyshare.app.features.entry_editor.domain.entities.EntryType
 import com.dailyshare.app.features.entry_editor.presentation.viewmodels.EntryEditorEvent
 import com.dailyshare.app.features.entry_editor.presentation.viewmodels.EntryEditorViewModel
 import java.io.File
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 @Composable
 fun EntryEditorScreen(
@@ -92,7 +121,6 @@ fun EntryEditorScreen(
         takePictureLauncher.launch(uri)
     }
 
-    // The manifest declares CAMERA, so the permission must be granted before the intent.
     val cameraPermissionsLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { grants ->
@@ -114,55 +142,88 @@ fun EntryEditorScreen(
         ActivityResultContracts.RequestPermission()
     ) { }
 
-    Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
+    val onTriggerCamera: () -> Unit = {
+        if (hasPermission(context, Manifest.permission.CAMERA) &&
+            hasPermission(context, Manifest.permission.ACCESS_FINE_LOCATION)
+        ) {
+            launchCamera()
+        } else {
+            cameraPermissionsLauncher.launch(
+                arrayOf(Manifest.permission.CAMERA, Manifest.permission.ACCESS_FINE_LOCATION)
+            )
+        }
+    }
+
+    val onTriggerRecord: () -> Unit = {
+        if (state.isRecording || hasPermission(context, Manifest.permission.RECORD_AUDIO)) {
+            viewModel.onToggleRecording()
+        } else {
+            recordPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            if (state.mode == EditorMode.ENTRY) {
+                EditorBottomDock(
+                    selectedType = state.entryType,
+                    onSelectCamera = {
+                        viewModel.onTypeChange(EntryType.PHOTO)
+                        onTriggerCamera()
+                    },
+                    onSelectText = { viewModel.onTypeChange(EntryType.TEXT) },
+                    onSelectAudio = {
+                        viewModel.onTypeChange(EntryType.AUDIO)
+                        onTriggerRecord()
+                    },
+                    onSelectReminder = { viewModel.onTypeChange(EntryType.REMINDER) }
+                )
+            }
+        }
+    ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(24.dp)
+                .padding(horizontal = 20.dp)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            TextButton(onClick = onBack) { Text("Volver") }
-            Text(
-                text = if (state.mode == EditorMode.TASK) "Asignar tarea familiar" else "Crear entrada diaria",
-                style = MaterialTheme.typography.headlineMedium,
-            )
-            ModeSelector(
-                mode = state.mode,
-                taskEnabled = state.familyId != null,
-                onModeChange = viewModel::onModeChange,
+            EditorTopBar(
+                isSaving = state.isSaving,
+                onBack = onBack,
+                onSave = viewModel::onSave
             )
 
+            // Segmented privacy / mode pills
+            if (state.familyId != null) {
+                VisibilitySegmentedBar(
+                    isShared = state.mode == EditorMode.TASK || state.isSharedWithFamily,
+                    isTaskMode = state.mode == EditorMode.TASK,
+                    onOnlyMe = {
+                        viewModel.onModeChange(EditorMode.ENTRY)
+                        viewModel.onSharedChange(false)
+                    },
+                    onFamilyShared = {
+                        viewModel.onSharedChange(true)
+                    }
+                )
+                ModeChips(
+                    mode = state.mode,
+                    onModeChange = viewModel::onModeChange
+                )
+            }
+
             when (state.mode) {
-                EditorMode.ENTRY -> EntryForm(
+                EditorMode.ENTRY -> EntryEditorBody(
                     state = state,
-                    onTypeChange = viewModel::onTypeChange,
                     onTitleChange = viewModel::onTitleChange,
                     onContentChange = viewModel::onContentChange,
-                    onSharedChange = viewModel::onSharedChange,
-                    onTakePhoto = {
-                        if (hasPermission(context, Manifest.permission.CAMERA) &&
-                            hasPermission(context, Manifest.permission.ACCESS_FINE_LOCATION)
-                        ) {
-                            launchCamera()
-                        } else {
-                            cameraPermissionsLauncher.launch(
-                                arrayOf(
-                                    Manifest.permission.CAMERA,
-                                    Manifest.permission.ACCESS_FINE_LOCATION,
-                                )
-                            )
-                        }
-                    },
+                    onTakePhoto = onTriggerCamera,
                     onRemoveExtraPhoto = viewModel::onRemoveAdditionalPhoto,
-                    onToggleRecording = {
-                        if (state.isRecording || hasPermission(context, Manifest.permission.RECORD_AUDIO)) {
-                            viewModel.onToggleRecording()
-                        } else {
-                            recordPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                        }
-                    },
+                    onToggleRecording = onTriggerRecord,
                     onToggleAudioPreview = viewModel::onToggleAudioPreview,
                     onReminderEnabledChange = { enabled ->
                         viewModel.onReminderEnabledChange(enabled)
@@ -170,255 +231,466 @@ fun EntryEditorScreen(
                             notificationPermissionLauncher.launch("android.permission.POST_NOTIFICATIONS")
                         }
                     },
-                    onReminderTimeChange = viewModel::onReminderTimeChange,
+                    onReminderTimeChange = viewModel::onReminderTimeChange
                 )
-                EditorMode.TASK -> TaskForm(
+                EditorMode.TASK -> TaskEditorBody(
                     state = state,
                     onTitleChange = viewModel::onTitleChange,
                     onAssigneeChange = viewModel::onAssigneeChange,
-                    onDueTimeChange = viewModel::onTaskDueTimeChange,
+                    onDueTimeChange = viewModel::onTaskDueTimeChange
                 )
             }
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+    }
+}
 
-            Button(
-                onClick = viewModel::onSave,
-                enabled = !state.isSaving,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                if (state.isSaving) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        strokeWidth = 2.dp
-                    )
-                } else {
-                    Text("Guardar")
-                }
+@Composable
+private fun EditorTopBar(
+    isSaving: Boolean,
+    onBack: () -> Unit,
+    onSave: () -> Unit
+) {
+    val spanishLocale = Locale("es", "MX")
+    val dateStr = LocalDate.now().format(DateTimeFormatter.ofPattern("d MMM, yyyy", spanishLocale))
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface) {
+            IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", modifier = Modifier.size(18.dp))
             }
+        }
+        Text(text = dateStr, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
+        Button(
+            onClick = onSave,
+            enabled = !isSaving,
+            shape = RoundedCornerShape(20.dp)
+        ) {
+            if (isSaving) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(16.dp),
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Text("Guardar")
+            }
+        }
+    }
+}
+
+@Composable
+private fun VisibilitySegmentedBar(
+    isShared: Boolean,
+    isTaskMode: Boolean,
+    onOnlyMe: () -> Unit,
+    onFamilyShared: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(modifier = Modifier.padding(4.dp)) {
+            SegmentPill(
+                label = "Solo yo",
+                icon = Icons.Default.Lock,
+                selected = !isShared && !isTaskMode,
+                onClick = onOnlyMe,
+                modifier = Modifier.weight(1f)
+            )
+            SegmentPill(
+                label = "Grupo Familiar",
+                icon = Icons.Default.People,
+                selected = isShared || isTaskMode,
+                onClick = onFamilyShared,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun SegmentPill(
+    label: String,
+    icon: ImageVector,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+        modifier = modifier.clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier.padding(vertical = 8.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(15.dp),
+                tint = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ModeSelector(
-    mode: EditorMode,
-    taskEnabled: Boolean,
-    onModeChange: (EditorMode) -> Unit,
-) {
+private fun ModeChips(mode: EditorMode, onModeChange: (EditorMode) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FilterChip(
             selected = mode == EditorMode.ENTRY,
             onClick = { onModeChange(EditorMode.ENTRY) },
-            label = { Text("Entrada") },
+            label = { Text("Entrada diaria") }
         )
         FilterChip(
             selected = mode == EditorMode.TASK,
             onClick = { onModeChange(EditorMode.TASK) },
-            enabled = taskEnabled,
-            label = { Text("Tarea familiar") },
+            label = { Text("Tarea familiar") }
         )
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EntryForm(
+private fun EntryEditorBody(
     state: EntryEditorUIState,
-    onTypeChange: (EntryType) -> Unit,
     onTitleChange: (String) -> Unit,
     onContentChange: (String) -> Unit,
-    onSharedChange: (Boolean) -> Unit,
     onTakePhoto: () -> Unit,
     onRemoveExtraPhoto: (String) -> Unit,
     onToggleRecording: () -> Unit,
     onToggleAudioPreview: () -> Unit,
     onReminderEnabledChange: (Boolean) -> Unit,
-    onReminderTimeChange: (String) -> Unit,
+    onReminderTimeChange: (String) -> Unit
 ) {
-    Row(
-        modifier = Modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        EntryType.values().forEach { type ->
-            FilterChip(
-                selected = state.entryType == type,
-                onClick = { onTypeChange(type) },
-                label = { Text(type.label()) },
-            )
-        }
-    }
-
     OutlinedTextField(
         value = state.title,
         onValueChange = onTitleChange,
-        label = { Text(if (state.entryType == EntryType.PHOTO) "Descripción" else "Título") },
+        placeholder = { Text("Título de tu momento...", style = MaterialTheme.typography.headlineSmall) },
+        textStyle = MaterialTheme.typography.headlineSmall,
         singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = Color.Transparent,
+            unfocusedBorderColor = Color.Transparent,
+            focusedContainerColor = Color.Transparent,
+            unfocusedContainerColor = Color.Transparent
+        ),
+        modifier = Modifier.fillMaxWidth()
     )
 
-    when (state.entryType) {
-        EntryType.TEXT -> OutlinedTextField(
-            value = state.content,
-            onValueChange = onContentChange,
-            label = { Text("Escribe sobre tu día") },
-            minLines = 4,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        EntryType.PHOTO -> {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onTakePhoto) {
-                    Text(if (state.capturedPhotoUri == null) "Tomar foto" else "+ Agregar otra foto")
-                }
-                OutlinedButton(onClick = onToggleRecording) {
-                    Text(if (state.isRecording) "Detener voz" else "+ Nota de voz")
-                }
-            }
-            if (state.capturedPhotoUri != null) {
-                val allPhotos = listOf(state.capturedPhotoUri) + state.additionalPhotoUris
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+    OutlinedTextField(
+        value = state.content,
+        onValueChange = onContentChange,
+        placeholder = { Text("Escribe sobre tu día...", style = MaterialTheme.typography.bodyLarge) },
+        minLines = 3,
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = Color.Transparent,
+            unfocusedBorderColor = Color.Transparent,
+            focusedContainerColor = Color.Transparent,
+            unfocusedContainerColor = Color.Transparent
+        ),
+        modifier = Modifier.fillMaxWidth()
+    )
+
+    if (state.capturedPhotoUri != null) {
+        val allPhotos = listOf(state.capturedPhotoUri) + state.additionalPhotoUris
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            allPhotos.forEachIndexed { idx, uri ->
+                Card(
+                    shape = RoundedCornerShape(18.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    modifier = Modifier.width(260.dp)
                 ) {
-                    allPhotos.forEachIndexed { idx, uri ->
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(modifier = Modifier.padding(10.dp)) {
+                        Box {
                             AsyncImage(
                                 model = uri,
-                                contentDescription = state.title.ifBlank { "Vista previa ${idx + 1}" },
+                                contentDescription = state.title.ifBlank { "Foto ${idx + 1}" },
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
-                                    .size(width = 180.dp, height = 140.dp)
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .fillMaxWidth()
+                                    .aspectRatio(4f / 3f)
+                                    .clip(RoundedCornerShape(12.dp))
                             )
                             if (idx > 0) {
-                                TextButton(onClick = { onRemoveExtraPhoto(uri) }) {
-                                    Text("Quitar")
+                                Surface(
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(8.dp)
+                                        .size(28.dp)
+                                        .clickable { onRemoveExtraPhoto(uri) }
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Default.Close,
+                                            contentDescription = "Quitar",
+                                            tint = MaterialTheme.colorScheme.onPrimary,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "Foto capturada",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = "${idx + 1}/${allPhotos.size}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        state.photoLocation?.let { loc ->
+                            val place = loc.locationName ?: "%.4f, %.4f".format(loc.latitude, loc.longitude)
+                            Text("📍 $place", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
-                Text("Fotos listas (${allPhotos.size})", style = MaterialTheme.typography.bodyMedium)
-                state.photoLocation?.let { location ->
-                    val place = location.locationName
-                        ?: "%.4f, %.4f".format(location.latitude, location.longitude)
-                    Text("📍 $place", style = MaterialTheme.typography.bodySmall)
-                }
-            }
-            state.recording?.let {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text("Audio adjunto: ${it.durationSeconds}s", style = MaterialTheme.typography.bodyMedium)
-                    OutlinedButton(onClick = onToggleAudioPreview) {
-                        Text(if (state.isPlayingPreview) "Detener" else "Escuchar")
-                    }
-                }
-            }
-        }
-        EntryType.AUDIO -> {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onToggleRecording) {
-                    Text(if (state.isRecording) "Detener grabación" else "Grabar nota de voz")
-                }
-                if (state.recording != null) {
-                    OutlinedButton(onClick = onToggleAudioPreview) {
-                        Text(if (state.isPlayingPreview) "Detener" else "Escuchar")
-                    }
-                }
-            }
-            state.recording?.let {
-                Text("Grabado ${it.durationSeconds}s", style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-        EntryType.REMINDER -> {
-            OutlinedTextField(
-                value = state.reminderTime,
-                onValueChange = onReminderTimeChange,
-                label = { Text("Hora (HH:mm)") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("Notificarme")
-                Switch(checked = state.isReminderEnabled, onCheckedChange = onReminderEnabledChange)
             }
         }
     }
 
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column {
-            Text("Compartir con familia")
-            Text(
-                text = if (state.isSharedWithFamily) "Compartido con familia" else "Solo yo",
-                style = MaterialTheme.typography.bodySmall,
-            )
+    if (state.isRecording || state.recording != null || state.entryType == EntryType.AUDIO) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Surface(
+                        shape = CircleShape,
+                        color = if (state.isRecording) MaterialTheme.colorScheme.error.copy(alpha = 0.15f)
+                        else MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.Mic,
+                                contentDescription = null,
+                                tint = if (state.isRecording) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                    Column {
+                        Text(
+                            text = when {
+                                state.isRecording -> "Grabando..."
+                                state.recording != null -> "Nota de voz lista"
+                                else -> "Toca grabar para comenzar"
+                            },
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        state.recording?.let {
+                            Text(
+                                text = "%02d:%02d".format(it.durationSeconds / 60, it.durationSeconds % 60),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (state.recording != null && !state.isRecording) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clickable(onClick = onToggleAudioPreview)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = if (state.isPlayingPreview) Icons.Default.Stop else Icons.Default.PlayArrow,
+                                    contentDescription = "Escuchar",
+                                    tint = MaterialTheme.colorScheme.onPrimary
+                                )
+                            }
+                        }
+                    }
+                    Surface(
+                        shape = CircleShape,
+                        color = if (state.isRecording) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clickable(onClick = onToggleRecording)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = if (state.isRecording) Icons.Default.Stop else Icons.Default.Mic,
+                                contentDescription = "Grabar",
+                                tint = MaterialTheme.colorScheme.onPrimary
+                            )
+                        }
+                    }
+                }
+            }
         }
-        Switch(
-            checked = state.isSharedWithFamily,
-            onCheckedChange = onSharedChange,
-            enabled = state.familyId != null,
-        )
+    }
+
+    if (state.entryType == EntryType.REMINDER) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        ) {
+            Column(modifier = Modifier.padding(14.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Icons.Default.Notifications, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Text("Recordatorio con notificación", style = MaterialTheme.typography.titleSmall)
+                    }
+                    Switch(checked = state.isReminderEnabled, onCheckedChange = onReminderEnabledChange)
+                }
+                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                OutlinedTextField(
+                    value = state.reminderTime,
+                    onValueChange = onReminderTimeChange,
+                    label = { Text("Hora de alerta (HH:mm)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TaskForm(
+private fun TaskEditorBody(
     state: EntryEditorUIState,
     onTitleChange: (String) -> Unit,
     onAssigneeChange: (String) -> Unit,
-    onDueTimeChange: (String) -> Unit,
+    onDueTimeChange: (String) -> Unit
 ) {
-    OutlinedTextField(
-        value = state.title,
-        onValueChange = onTitleChange,
-        label = { Text("Tarea") },
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
-    )
-    Text("Asignar a", style = MaterialTheme.typography.titleSmall)
+    Text("Asignar a", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Row(
         modifier = Modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         state.members.forEach { member ->
             FilterChip(
                 selected = state.assigneeId == member.userId,
                 onClick = { onAssigneeChange(member.userId) },
-                label = { Text(member.displayName) },
+                label = { Text(member.displayName) }
             )
         }
     }
+    OutlinedTextField(
+        value = state.title,
+        onValueChange = onTitleChange,
+        label = { Text("Tarea") },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth()
+    )
     OutlinedTextField(
         value = state.taskDueTime,
         onValueChange = onDueTimeChange,
         label = { Text("Vence hoy a las (HH:mm, opcional)") },
         singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth()
     )
 }
 
-private fun EntryType.label(): String = when (this) {
-    EntryType.TEXT -> "Texto"
-    EntryType.PHOTO -> "Foto"
-    EntryType.AUDIO -> "Voz"
-    EntryType.REMINDER -> "Recordatorio"
+@Composable
+private fun EditorBottomDock(
+    selectedType: EntryType,
+    onSelectCamera: () -> Unit,
+    onSelectText: () -> Unit,
+    onSelectAudio: () -> Unit,
+    onSelectReminder: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp, vertical = 14.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
+            shadowElevation = 2.dp
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                DockIcon(Icons.Default.PhotoCamera, "Foto", selectedType == EntryType.PHOTO, onSelectCamera)
+                DockIcon(Icons.Default.EditNote, "Texto", selectedType == EntryType.TEXT, onSelectText)
+                DockIcon(Icons.Default.Mic, "Audio", selectedType == EntryType.AUDIO, onSelectAudio)
+                DockIcon(Icons.Default.Alarm, "Recordatorio", selectedType == EntryType.REMINDER, onSelectReminder)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DockIcon(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
+    Surface(
+        shape = CircleShape,
+        color = if (selected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent,
+        modifier = Modifier
+            .size(42.dp)
+            .clickable(onClick = onClick)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = MaterialTheme.colorScheme.primary
+            )
+        }
+    }
 }
 
 private fun hasPermission(context: Context, permission: String): Boolean =
     ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 
-// Matches the FileProvider declared in AndroidManifest.xml and res/xml/file_paths.xml.
 private fun createPhotoUri(context: Context): Uri {
     val dir = File(context.cacheDir, "photos").apply { mkdirs() }
     val file = File(dir, "IMG_${System.currentTimeMillis()}.jpg")

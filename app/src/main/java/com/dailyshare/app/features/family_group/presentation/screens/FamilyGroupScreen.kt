@@ -1,24 +1,43 @@
 package com.dailyshare.app.features.family_group.presentation.screens
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -31,6 +50,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -54,17 +75,40 @@ fun FamilyGroupScreen(
         viewModel.messages.collect { snackbarHostState.showSnackbar(it) }
     }
 
-    Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding).padding(20.dp)) {
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        containerColor = MaterialTheme.colorScheme.background
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(horizontal = 20.dp)
+        ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                TextButton(onClick = onBack) { Text("Volver") }
-                TextButton(onClick = onOpenContact) { Text("Contacto") }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface) {
+                        IconButton(onClick = onBack, modifier = Modifier.size(38.dp)) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", modifier = Modifier.size(18.dp))
+                        }
+                    }
+                    Text("Grupo Familiar", style = MaterialTheme.typography.headlineSmall)
+                }
+                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface) {
+                    IconButton(onClick = onOpenContact, modifier = Modifier.size(38.dp)) {
+                        Icon(Icons.Default.SupportAgent, contentDescription = "Contacto", modifier = Modifier.size(18.dp))
+                    }
+                }
             }
-            Spacer(modifier = Modifier.height(8.dp))
 
             when (val current = state) {
                 FamilyGroupUiState.Loading -> LoadingContent()
@@ -100,58 +144,141 @@ private fun FamilyContent(
     onToggleSharing: (FamilyMember, Boolean) -> Unit,
     onChangeRole: (FamilyMember, FamilyRole) -> Unit,
 ) {
-    Text(family.name, style = MaterialTheme.typography.headlineMedium)
-    Spacer(modifier = Modifier.height(8.dp))
+    LazyColumn(
+        contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        item {
+            Text(
+                text = family.name,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 4.dp)
+            )
+        }
 
-    if (family.isLeader) {
-        Button(onClick = onInviteClick) { Text("+ Invitar miembro") }
-        Spacer(modifier = Modifier.height(8.dp))
-    }
-
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         items(family.members, key = { it.userId }) { member ->
-            MemberRow(
+            MemberCard(
                 member = member,
                 canEdit = family.isLeader,
                 onToggleSharing = { onToggleSharing(member, it) },
                 onChangeRole = { onChangeRole(member, it) },
             )
         }
+
+        if (family.isLeader) {
+            item {
+                Spacer(modifier = Modifier.height(6.dp))
+                OutlinedButton(
+                    onClick = onInviteClick,
+                    shape = RoundedCornerShape(24.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.size(6.dp))
+                    Text("Invitar miembro")
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun MemberRow(
+private fun MemberCard(
     member: FamilyMember,
     canEdit: Boolean,
     onToggleSharing: (Boolean) -> Unit,
     onChangeRole: (FamilyRole) -> Unit,
 ) {
-    Row(
+    var showMenu by remember { mutableStateOf(false) }
+
+    Card(
         modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
-        Column {
-            Text(member.displayName, style = MaterialTheme.typography.titleMedium)
-            Text(
-                text = "${if (member.role == FamilyRole.LEADER) "Líder" else "Miembro"} · " +
-                    "${member.pendingTasksCount} pendientes",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            if (canEdit) {
-                // The server decides whether the change is allowed (403 shows as a message).
-                val newRole = if (member.role == FamilyRole.LEADER) FamilyRole.MEMBER else FamilyRole.LEADER
-                TextButton(onClick = { onChangeRole(newRole) }) {
-                    Text(if (newRole == FamilyRole.LEADER) "Hacer líder" else "Hacer miembro")
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = member.displayName.take(1).uppercase(),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                Column {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(member.displayName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (member.role == FamilyRole.LEADER) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.surfaceVariant
+                        ) {
+                            Text(
+                                text = if (member.role == FamilyRole.LEADER) "Líder" else "Miembro",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (member.role == FamilyRole.LEADER) MaterialTheme.colorScheme.onPrimary
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                    Text(
+                        text = "${member.pendingTasksCount} pendientes",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (canEdit) {
+                    Box {
+                        IconButton(onClick = { showMenu = true }) {
+                            Icon(Icons.Default.MoreVert, contentDescription = "Opciones")
+                        }
+                        DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                            val newRole = if (member.role == FamilyRole.LEADER) FamilyRole.MEMBER else FamilyRole.LEADER
+                            DropdownMenuItem(
+                                text = { Text(if (newRole == FamilyRole.LEADER) "Hacer líder" else "Hacer miembro") },
+                                onClick = {
+                                    showMenu = false
+                                    onChangeRole(newRole)
+                                }
+                            )
+                        }
+                    }
+                }
+                Switch(
+                    checked = member.isSharingEnabled,
+                    onCheckedChange = onToggleSharing,
+                    enabled = canEdit,
+                )
+            }
         }
-        Switch(
-            checked = member.isSharingEnabled,
-            onCheckedChange = onToggleSharing,
-            enabled = canEdit,
-        )
     }
 }
 

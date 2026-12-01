@@ -20,15 +20,15 @@ fun CalendarDayDto.toDomain() = CalendarDay(
 fun CalendarMonthResponseDto.toDomain() = CalendarMonth(
     year = year,
     month = month,
-    days = days.map { it.toDomain() }
+    days = days.orEmpty().map { it.toDomain() }
 )
 
 fun DaySummaryDto.toDomain() = DaySummary(
     date = date,
-    photosCount = summary.photosCount,
-    audioCount = summary.audioCount,
-    notificationsCount = summary.notificationsCount,
-    photos = photos.map { DayPhoto(it.id, it.entryId, it.thumbnailUrl) },
-    voiceMemos = voiceMemos.map { DayVoiceMemo(it.id, it.entryId, it.title, it.durationSeconds, it.url) },
-    scheduledNotifications = scheduledNotifications.map { DayNotification(it.id, it.title, it.notifyTime, it.isEnabled) }
+    photosCount = summary?.photosCount ?: 0,
+    audioCount = summary?.audioCount ?: 0,
+    notificationsCount = summary?.notificationsCount ?: 0,
+    photos = photos.orEmpty().map { DayPhoto(it.id, it.entryId, it.thumbnailUrl) },
+    voiceMemos = voiceMemos.orEmpty().map { DayVoiceMemo(it.id, it.entryId, it.title, it.durationSeconds, it.url) },
+    scheduledNotifications = scheduledNotifications.orEmpty().map { DayNotification(it.id, it.title, it.notifyTime, it.isEnabled) }
 )

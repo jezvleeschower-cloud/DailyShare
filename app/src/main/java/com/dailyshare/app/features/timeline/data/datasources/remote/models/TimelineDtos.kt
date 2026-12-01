@@ -15,18 +15,18 @@ data class EntryMediaDto(
 
 data class EntryDto(
     val id: String,
-    @SerializedName("entry_type") val entryType: String,
-    val title: String,
+    @SerializedName("entry_type") val entryType: String?,
+    val title: String?,
     val content: String? = null,
-    val visibility: String,
-    @SerializedName("occurred_at") val occurredAt: String,
+    val visibility: String?,
+    @SerializedName("occurred_at") val occurredAt: String?,
     val media: EntryMediaDto? = null,
-    @SerializedName("media_items") val mediaItems: List<EntryMediaDto> = emptyList(),
+    @SerializedName("media_items") val mediaItems: List<EntryMediaDto>? = null,
     @SerializedName("is_enabled") val isEnabled: Boolean? = null
 )
 
 data class TimelineResponseDto(
     val date: String,
     @SerializedName("total_entries") val totalEntries: Int,
-    val items: List<EntryDto>
+    val items: List<EntryDto>? = null
 )

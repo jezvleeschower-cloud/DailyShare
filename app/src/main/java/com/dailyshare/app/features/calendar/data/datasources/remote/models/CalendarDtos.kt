@@ -13,16 +13,16 @@ data class CalendarDayDto(
 data class CalendarMonthResponseDto(
     val year: Int,
     val month: Int,
-    val days: List<CalendarDayDto>
+    val days: List<CalendarDayDto>? = null
 )
 
 // --- Day summary ---
 data class DaySummaryDto(
     val date: String,
-    val summary: SummaryCountsDto,
-    val photos: List<DayPhotoDto> = emptyList(),
-    @SerializedName("voice_memos") val voiceMemos: List<DayVoiceMemoDto> = emptyList(),
-    @SerializedName("scheduled_notifications") val scheduledNotifications: List<DayNotificationDto> = emptyList()
+    val summary: SummaryCountsDto?,
+    val photos: List<DayPhotoDto>? = null,
+    @SerializedName("voice_memos") val voiceMemos: List<DayVoiceMemoDto>? = null,
+    @SerializedName("scheduled_notifications") val scheduledNotifications: List<DayNotificationDto>? = null
 )
 
 data class SummaryCountsDto(

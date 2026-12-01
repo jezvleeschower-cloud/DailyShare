@@ -16,7 +16,7 @@ class TimelineRepositoryImpl @Inject constructor(
 ) : TimelineRepository {
     override suspend fun getEntriesByDate(date: String): Result<List<TimelineEntry>> {
         return try {
-            val remote = api.getEntries(date).items.map { it.toDomain() }
+            val remote = (api.getEntries(date).items ?: emptyList()).map { it.toDomain() }
             dao.deleteByDate(date)
             dao.insertAll(remote.map { it.toEntity(date) })
             Result.success(remote)
