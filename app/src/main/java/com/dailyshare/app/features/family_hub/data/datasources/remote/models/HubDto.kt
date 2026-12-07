@@ -35,13 +35,18 @@ data class HubEntryDto(
     @SerialName("title") val title: String? = null,
     @SerialName("visibility") val visibility: String? = null,
     @SerialName("occurred_at") val occurredAt: String? = null,
+    @SerialName("content") val content: String? = null,
     @SerialName("media") val media: HubMediaDto? = null,
+    // Optional: when the API sends every attachment, photos of audio posts can be shown too.
+    @SerialName("media_items") val mediaItems: List<HubMediaDto>? = null,
     @SerialName("is_private") val isPrivate: Boolean? = null,
 )
 
 @Serializable
 data class HubMediaDto(
+    @SerialName("media_type") val mediaType: String? = null,
     @SerialName("url") val url: String? = null,
+    @SerialName("duration_seconds") val durationSeconds: Int? = null,
     @SerialName("latitude") val latitude: Double? = null,
     @SerialName("longitude") val longitude: Double? = null,
     @SerialName("location_name") val locationName: String? = null,

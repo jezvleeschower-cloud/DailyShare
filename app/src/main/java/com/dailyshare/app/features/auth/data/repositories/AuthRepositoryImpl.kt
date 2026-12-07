@@ -45,4 +45,6 @@ class AuthRepositoryImpl @Inject constructor(
     override fun logout() {
         sessionManager.clearSession()
     }
+
+    override fun currentDisplayName(): String? = sessionManager.getDisplayName()
 }

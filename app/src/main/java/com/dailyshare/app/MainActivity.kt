@@ -35,8 +35,18 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun forwardDeepLink(intent: Intent?) {
-        val route = intent?.getStringExtra(ReminderNotifications.EXTRA_TARGET_ROUTE) ?: return
+        intent ?: return
+        // Our own notifications carry the route; FCM pushes shown by the system while the app
+        // was in background only carry their data payload (entry_id / task_id / family_id).
+        val route = intent.getStringExtra(ReminderNotifications.EXTRA_TARGET_ROUTE)
+            ?: ReminderNotifications.routeForPushData(PUSH_KEYS.associateWith { intent.getStringExtra(it) })
+            ?: return
         sessionViewModel.handleDeepLinkRoute(route)
         intent.removeExtra(ReminderNotifications.EXTRA_TARGET_ROUTE)
+        PUSH_KEYS.forEach(intent::removeExtra)
+    }
+
+    private companion object {
+        val PUSH_KEYS = listOf("entry_id", "task_id", "family_id")
     }
 }

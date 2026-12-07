@@ -11,4 +11,7 @@ interface AuthRepository {
         role: String = "member"
     ): Result<UserSession>
     fun logout()
+
+    /** Display name of the signed-in user, or null when there is no session. */
+    fun currentDisplayName(): String? = null
 }

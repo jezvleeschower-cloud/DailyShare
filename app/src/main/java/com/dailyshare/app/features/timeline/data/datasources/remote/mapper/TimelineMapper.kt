@@ -5,12 +5,13 @@ import com.dailyshare.app.features.timeline.domain.entities.EntryType
 import com.dailyshare.app.features.timeline.domain.entities.TimelineEntry
 import com.dailyshare.app.features.timeline.domain.entities.TimelineMediaItem
 import com.dailyshare.app.features.timeline.domain.entities.VisibilityLevel
+import com.dailyshare.app.core.util.guessMediaType
 
 fun EntryDto.toDomain(): TimelineEntry {
     val mappedItems = (mediaItems ?: emptyList()).map {
         TimelineMediaItem(
             id = it.id,
-            mediaType = it.mediaType ?: entryType.orEmpty().lowercase(),
+            mediaType = it.mediaType ?: guessMediaType(it.url, fallback = entryType.orEmpty().lowercase()),
             url = it.url,
             thumbnailUrl = it.thumbnailUrl ?: it.url,
             durationSeconds = it.durationSeconds,

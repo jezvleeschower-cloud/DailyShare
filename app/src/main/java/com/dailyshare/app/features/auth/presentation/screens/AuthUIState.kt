@@ -10,7 +10,10 @@ data class AuthUIState(
     val acceptedTerms: Boolean = false,
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
-    val session: UserSession? = null
+    val session: UserSession? = null,
+    /** True once the screen has navigated away after a successful auth (one-shot). */
+    val authNavigationHandled: Boolean = false
 ) {
     val isAuthenticated: Boolean get() = session != null
+    val shouldNavigateAfterAuth: Boolean get() = isAuthenticated && !authNavigationHandled
 }

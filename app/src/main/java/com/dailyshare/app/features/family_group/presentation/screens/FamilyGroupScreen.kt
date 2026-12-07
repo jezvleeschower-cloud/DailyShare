@@ -1,6 +1,5 @@
 package com.dailyshare.app.features.family_group.presentation.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,25 +14,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -45,13 +39,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -61,10 +54,15 @@ import com.dailyshare.app.features.family_group.domain.entities.FamilyMember
 import com.dailyshare.app.features.family_group.domain.entities.FamilyRole
 import com.dailyshare.app.features.family_group.presentation.viewmodels.FamilyGroupUiState
 import com.dailyshare.app.features.family_group.presentation.viewmodels.FamilyGroupViewModel
+import androidx.compose.foundation.layout.imePadding
+import com.dailyshare.app.ui.components.UserAvatar
+import androidx.compose.material.icons.filled.PersonAdd
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ButtonDefaults
 
 @Composable
 fun FamilyGroupScreen(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)? = null,
     onOpenContact: () -> Unit = {},
     onLoggedOut: () -> Unit = {},
     viewModel: FamilyGroupViewModel = hiltViewModel()
@@ -86,37 +84,30 @@ fun FamilyGroupScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .imePadding()
                 .padding(horizontal = 20.dp)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                    .padding(vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface) {
-                        IconButton(onClick = onBack, modifier = Modifier.size(38.dp)) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", modifier = Modifier.size(18.dp))
-                        }
+                if (onBack != null) {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
                     }
-                    Text("Grupo Familiar", style = MaterialTheme.typography.headlineSmall)
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface) {
-                        IconButton(onClick = onOpenContact, modifier = Modifier.size(38.dp)) {
-                            Icon(Icons.Default.SupportAgent, contentDescription = "Contacto", modifier = Modifier.size(18.dp))
-                        }
-                    }
-                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface) {
-                        IconButton(onClick = { showLogoutDialog = true }, modifier = Modifier.size(38.dp)) {
-                            Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Cerrar sesión", modifier = Modifier.size(18.dp))
-                        }
-                    }
+                Text(
+                    text = "Grupo familiar",
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(onClick = onOpenContact) {
+                    Icon(Icons.Default.SupportAgent, contentDescription = "Contacto")
+                }
+                IconButton(onClick = { showLogoutDialog = true }) {
+                    Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Cerrar sesión")
                 }
             }
 
@@ -176,18 +167,19 @@ private fun FamilyContent(
     onChangeRole: (FamilyMember, FamilyRole) -> Unit,
 ) {
     LazyColumn(
-        contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp)
     ) {
-        item {
+        item(key = "profile") {
+            FamilyProfileHeader(family = family, onInviteClick = onInviteClick)
+        }
+        item(key = "members_title") {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Text(
-                text = family.name,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 4.dp)
+                text = "Miembros",
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(top = 14.dp, bottom = 4.dp)
             )
         }
-
         items(family.members, key = { it.userId }) { member ->
             MemberCard(
                 member = member,
@@ -196,24 +188,59 @@ private fun FamilyContent(
                 onChangeRole = { onChangeRole(member, it) },
             )
         }
+    }
+}
 
-        if (family.isLeader) {
-            item {
-                Spacer(modifier = Modifier.height(6.dp))
-                OutlinedButton(
-                    onClick = onInviteClick,
-                    shape = RoundedCornerShape(24.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.size(6.dp))
-                    Text("Invitar miembro")
-                }
+/** Instagram-profile style header: ringed avatar, stats, name and main action. */
+@Composable
+private fun FamilyProfileHeader(family: Family, onInviteClick: () -> Unit) {
+    Column(modifier = Modifier.padding(vertical = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            UserAvatar(name = family.name, size = 82.dp, showRing = true)
+            Row(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                ProfileStat(value = family.members.size, label = "miembros")
+                ProfileStat(value = family.members.count { it.role == FamilyRole.LEADER }, label = "líderes")
+                ProfileStat(value = family.members.sumOf { it.pendingTasksCount }, label = "pendientes")
             }
         }
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(text = family.name, style = MaterialTheme.typography.titleSmall)
+        Text(
+            text = if (family.isLeader) "Eres líder de esta familia" else "Eres miembro de esta familia",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (family.isLeader) {
+            Spacer(modifier = Modifier.height(12.dp))
+            Button(
+                onClick = onInviteClick,
+                shape = MaterialTheme.shapes.small,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(36.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp)
+            ) {
+                Icon(Icons.Default.PersonAdd, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.size(6.dp))
+                Text("Invitar miembro", style = MaterialTheme.typography.labelLarge)
+            }
+        }
+        Spacer(modifier = Modifier.height(14.dp))
+    }
+}
+
+@Composable
+private fun ProfileStat(value: Int, label: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(text = value.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(text = label, style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -226,16 +253,11 @@ private fun MemberCard(
 ) {
     var showMenu by remember { mutableStateOf(false) }
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
+    Box(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
+                .padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -244,19 +266,7 @@ private fun MemberCard(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.weight(1f)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = member.displayName.take(1).uppercase(),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
+                UserAvatar(name = member.displayName, size = 44.dp)
                 Column {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,

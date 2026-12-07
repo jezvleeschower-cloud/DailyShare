@@ -111,6 +111,6 @@ class FamilyGroupViewModel @Inject constructor(
 
     companion object {
         const val FAMILY_ID_ARG = "familyId"
-        private const val GENERIC_ERROR = "Something went wrong"
+        private const val GENERIC_ERROR = "Algo salió mal. Inténtalo de nuevo."
     }
 }

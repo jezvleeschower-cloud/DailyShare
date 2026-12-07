@@ -1,5 +1,6 @@
 package com.dailyshare.app.features.family_hub.data.datasources.remote.mapper
 
+import com.dailyshare.app.core.util.guessMediaType
 import com.dailyshare.app.features.family_hub.data.datasources.remote.models.HubDto
 import com.dailyshare.app.features.family_hub.data.datasources.remote.models.HubEntryDto
 import com.dailyshare.app.features.family_hub.data.datasources.remote.models.HubMediaDto
@@ -41,18 +42,28 @@ private fun HubMediaDto.toLocation(): PhotoLocation? =
         PhotoLocation(latitude = latitude, longitude = longitude, name = locationName)
     }
 
+private fun HubMediaDto.kind(entryType: String?): String =
+    mediaType?.lowercase() ?: guessMediaType(url, fallback = entryType.orEmpty().lowercase())
+
 fun HubEntryDto.toDomain(): HubEntry {
     val parsedVisibility = visibility.toHubVisibility()
+    val attachments = mediaItems.orEmpty().ifEmpty { listOfNotNull(media) }
+    val photos = attachments.filter { it.kind(entryType) == "photo" }.mapNotNull { it.url?.takeIf(String::isNotBlank) }
+    val audio = attachments.firstOrNull { it.kind(entryType) == "audio" }
     return HubEntry(
         id = id,
         author = author.toDomain(),
         type = entryType.toHubEntryType(),
         title = title,
+        content = content,
         visibility = parsedVisibility,
         occurredAt = occurredAt,
         mediaUrl = media?.url,
         location = media?.toLocation(),
         isPrivate = isPrivate ?: (parsedVisibility == HubVisibility.ONLY_ME),
+        photoUrls = photos,
+        hasAudio = audio != null || entryType.toHubEntryType() == HubEntryType.AUDIO,
+        audioDurationSeconds = audio?.durationSeconds ?: media?.durationSeconds,
     )
 }
 

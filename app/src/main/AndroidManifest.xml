@@ -42,6 +42,14 @@
             android:name="com.dailyshare.app.core.hardware.notifications.data.ReminderReceiver"
             android:exported="false" />
 
+        <!-- Channel and icon FCM uses for pushes it displays itself while the app is in background. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="family_updates" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@android:drawable/ic_popup_reminder" />
+
         <!-- Receives Firebase Cloud Messaging push notifications and token updates. -->
         <service
             android:name="com.dailyshare.app.core.hardware.notifications.data.FCMNotificationService"

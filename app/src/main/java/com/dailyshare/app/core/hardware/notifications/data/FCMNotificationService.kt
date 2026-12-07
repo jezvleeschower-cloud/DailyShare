@@ -47,14 +47,8 @@ class FCMNotificationService : FirebaseMessagingService() {
         )
     }
 
-    private fun resolveTargetRoute(data: Map<String, String>): String {
-        val entryId = data["entry_id"]
-        if (!entryId.isNullOrBlank()) return Screen.EntryDetail.createRoute(entryId)
-        val taskId = data["task_id"]
-        val familyId = data["family_id"]
-        if (!taskId.isNullOrBlank() || !familyId.isNullOrBlank()) return Screen.FamilyHub.route
-        return Screen.Timeline.route
-    }
+    private fun resolveTargetRoute(data: Map<String, String>): String =
+        ReminderNotifications.routeForPushData(data) ?: Screen.Timeline.route
 
     override fun onDestroy() {
         serviceScope.cancel()

@@ -6,6 +6,7 @@ import com.dailyshare.app.core.hardware.audio.domain.usecases.ObserveAudioPlayin
 import com.dailyshare.app.core.hardware.audio.domain.usecases.PlayAudioUseCase
 import com.dailyshare.app.core.hardware.audio.domain.usecases.ReleaseAudioResourcesUseCase
 import com.dailyshare.app.core.hardware.audio.domain.usecases.StopAudioPlaybackUseCase
+import com.dailyshare.app.features.auth.domain.usecases.GetCurrentUserNameUseCase
 import com.dailyshare.app.features.timeline.domain.entities.TimelineEntry
 import com.dailyshare.app.features.timeline.domain.usecases.DeleteEntryUseCase
 import com.dailyshare.app.features.timeline.domain.usecases.GetEntryDetailUseCase
@@ -20,6 +21,7 @@ import javax.inject.Inject
 
 data class EntryDetailUIState(
     val entry: TimelineEntry? = null,
+    val authorName: String = "",
     val isLoading: Boolean = false,
     val isPlayingAudio: Boolean = false,
     val errorMessage: String? = null
@@ -33,10 +35,11 @@ class EntryDetailViewModel @Inject constructor(
     private val observeAudioPlayingUseCase: ObserveAudioPlayingUseCase,
     private val playAudioUseCase: PlayAudioUseCase,
     private val stopAudioPlaybackUseCase: StopAudioPlaybackUseCase,
-    private val releaseAudioResourcesUseCase: ReleaseAudioResourcesUseCase
+    private val releaseAudioResourcesUseCase: ReleaseAudioResourcesUseCase,
+    getCurrentUserNameUseCase: GetCurrentUserNameUseCase
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(EntryDetailUIState())
+    private val _uiState = MutableStateFlow(EntryDetailUIState(authorName = getCurrentUserNameUseCase()))
     val uiState: StateFlow<EntryDetailUIState> = _uiState.asStateFlow()
 
     init {
@@ -85,9 +88,14 @@ class EntryDetailViewModel @Inject constructor(
     }
 
     fun updateEntry(entryId: String, title: String, content: String?, visibility: String, onDone: () -> Unit) {
+        if (_uiState.value.isLoading) return
+        if (title.isBlank()) {
+            _uiState.update { it.copy(errorMessage = "El título no puede estar vacío.") }
+            return
+        }
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
-            updateEntryUseCase(entryId, title, content, visibility)
+            updateEntryUseCase(entryId, title.trim(), content, visibility)
                 .onSuccess {
                     load(entryId)
                     onDone()
@@ -99,6 +107,7 @@ class EntryDetailViewModel @Inject constructor(
     }
 
     fun deleteEntry(entryId: String, onDone: () -> Unit) {
+        if (_uiState.value.isLoading) return
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             deleteEntryUseCase(entryId)

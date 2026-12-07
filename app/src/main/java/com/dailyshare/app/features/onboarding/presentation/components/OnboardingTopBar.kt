@@ -31,7 +31,7 @@ fun OnboardingTopBar(
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Back"
+                contentDescription = "Volver"
             )
         }
         Text(

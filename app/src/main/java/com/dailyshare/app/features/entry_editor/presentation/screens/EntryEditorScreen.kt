@@ -84,10 +84,12 @@ import com.dailyshare.app.features.entry_editor.presentation.viewmodels.EntryEdi
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import androidx.compose.foundation.layout.imePadding
 
 @Composable
 fun EntryEditorScreen(
     isTaskMode: Boolean,
+    shareWithFamily: Boolean = false,
     onBack: () -> Unit,
     onSaved: () -> Unit,
     viewModel: EntryEditorViewModel = hiltViewModel()
@@ -98,7 +100,7 @@ fun EntryEditorScreen(
     var pendingPhotoUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     var permissionDialogMessage by rememberSaveable { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(isTaskMode) { viewModel.initMode(isTaskMode) }
+    LaunchedEffect(isTaskMode, shareWithFamily) { viewModel.initMode(isTaskMode, shareWithFamily) }
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
             when (event) {
@@ -212,6 +214,7 @@ fun EntryEditorScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .imePadding()
                 .padding(horizontal = 20.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -285,7 +288,7 @@ private fun EditorTopBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface) {
+        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceVariant) {
             IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", modifier = Modifier.size(18.dp))
             }
@@ -442,7 +445,7 @@ private fun EntryEditorBody(
             allPhotos.forEachIndexed { idx, uri ->
                 Card(
                     shape = RoundedCornerShape(18.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     modifier = Modifier.width(260.dp)
                 ) {
@@ -508,7 +511,7 @@ private fun EntryEditorBody(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
             Row(
@@ -593,7 +596,7 @@ private fun EntryEditorBody(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
             Column(modifier = Modifier.padding(14.dp)) {

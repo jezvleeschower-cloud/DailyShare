@@ -59,10 +59,16 @@ class EntryEditorViewModel @Inject constructor(
         loadFamilyContext()
     }
 
-    fun initMode(isTaskMode: Boolean) {
+    /** [shareWithFamily] preselects "Grupo Familiar" when the editor is opened from the Family section. */
+    fun initMode(isTaskMode: Boolean, shareWithFamily: Boolean = false) {
         if (modeInitialized) return
         modeInitialized = true
-        if (isTaskMode) _uiState.update { it.copy(mode = EditorMode.TASK) }
+        _uiState.update {
+            it.copy(
+                mode = if (isTaskMode) EditorMode.TASK else EditorMode.ENTRY,
+                isSharedWithFamily = it.isSharedWithFamily || shareWithFamily || isTaskMode,
+            )
+        }
     }
 
     fun createPhotoOutputUri(): String = createPhotoUri()
@@ -172,7 +178,7 @@ class EntryEditorViewModel @Inject constructor(
     }
 
     private suspend fun saveEntryDraft(state: EntryEditorUIState): Result<String> {
-        val type = state.entryType
+        val type = effectiveType(state)
         val reminderTime = IsoDateTime.normalizeTime(state.reminderTime)
         val occurredAt = when (type) {
             EntryType.REMINDER -> IsoDateTime.todayAt(state.reminderTime)
@@ -180,38 +186,12 @@ class EntryEditorViewModel @Inject constructor(
             else -> IsoDateTime.now()
         } ?: return Result.failure(IllegalArgumentException("Hora de recordatorio inválida (usa HH:mm)"))
 
-        val media = when (type) {
-            EntryType.PHOTO -> state.capturedPhotoUri?.let {
-                MediaAttachment(kind = MediaKind.PHOTO, localUri = it, location = state.photoLocation)
-            }
-            EntryType.AUDIO -> state.recording?.let {
-                MediaAttachment(
-                    kind = MediaKind.AUDIO,
-                    localUri = it.localUri,
-                    durationSeconds = it.durationSeconds,
-                    waveformData = it.waveformData,
-                )
-            }
-            else -> null
-        }
-
-        val extraMedia = buildList {
-            if (type == EntryType.PHOTO) {
-                state.additionalPhotoUris.forEach { uri ->
-                    add(MediaAttachment(kind = MediaKind.PHOTO, localUri = uri, location = state.photoLocation))
-                }
-                state.recording?.let {
-                    add(
-                        MediaAttachment(
-                            kind = MediaKind.AUDIO,
-                            localUri = it.localUri,
-                            durationSeconds = it.durationSeconds,
-                            waveformData = it.waveformData,
-                        )
-                    )
-                }
-            }
-        }
+        // Every photo and the voice note travel with the post, whatever type was picked last
+        // (before, photos taken for an audio post were silently dropped).
+        val photos = if (type == EntryType.REMINDER) emptyList() else photoAttachments(state)
+        val audio = if (type == EntryType.REMINDER) null else audioAttachment(state)
+        val media = if (type == EntryType.AUDIO) audio else photos.firstOrNull()
+        val extraMedia = (photos + listOfNotNull(audio)).filterNot { it === media }
 
         return saveEntry(
             EntryDraft(
@@ -232,6 +212,41 @@ class EntryEditorViewModel @Inject constructor(
             ),
         )
     }
+
+    /** Picks the post type from what was actually captured, so media is never lost. */
+    private fun effectiveType(state: EntryEditorUIState): EntryType {
+        val hasPhoto = state.capturedPhotoUri != null
+        val hasAudio = state.recording != null
+        return when (state.entryType) {
+            EntryType.REMINDER -> EntryType.REMINDER
+            EntryType.AUDIO -> when {
+                hasAudio -> EntryType.AUDIO
+                hasPhoto -> EntryType.PHOTO
+                else -> EntryType.AUDIO
+            }
+            EntryType.PHOTO -> if (!hasPhoto && hasAudio) EntryType.AUDIO else EntryType.PHOTO
+            EntryType.TEXT -> when {
+                hasPhoto -> EntryType.PHOTO
+                hasAudio -> EntryType.AUDIO
+                else -> EntryType.TEXT
+            }
+        }
+    }
+
+    private fun photoAttachments(state: EntryEditorUIState): List<MediaAttachment> =
+        (listOfNotNull(state.capturedPhotoUri) + state.additionalPhotoUris).map { uri ->
+            MediaAttachment(kind = MediaKind.PHOTO, localUri = uri, location = state.photoLocation)
+        }
+
+    private fun audioAttachment(state: EntryEditorUIState): MediaAttachment? =
+        state.recording?.let {
+            MediaAttachment(
+                kind = MediaKind.AUDIO,
+                localUri = it.localUri,
+                durationSeconds = it.durationSeconds,
+                waveformData = it.waveformData,
+            )
+        }
 
     // Without a family the editor still works, but sharing and tasks are unavailable.
     private fun loadFamilyContext() {

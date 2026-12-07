@@ -24,6 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dailyshare.app.features.onboarding.presentation.components.OnboardingTextField
 import com.dailyshare.app.features.onboarding.presentation.components.OnboardingTopBar
 import com.dailyshare.app.features.onboarding.presentation.viewmodels.OnboardingViewModel
+import androidx.compose.foundation.layout.imePadding
 
 @Composable
 fun CreateFamilyScreen(
@@ -40,6 +41,7 @@ fun CreateFamilyScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .imePadding()
             .padding(horizontal = 24.dp, vertical = 12.dp)
     ) {
         OnboardingTopBar(title = "Crear familia", onBack = onBack)

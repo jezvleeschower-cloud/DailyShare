@@ -6,6 +6,7 @@ import java.time.format.DateTimeFormatter
 
 data class TimelineUIState(
     val selectedDate: String = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE),
+    val userName: String = "",
     val entries: List<TimelineEntry> = emptyList(),
     val isLoading: Boolean = false,
     val errorMessage: String? = null

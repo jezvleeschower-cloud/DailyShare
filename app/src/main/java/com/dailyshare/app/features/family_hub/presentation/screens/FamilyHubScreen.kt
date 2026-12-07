@@ -1,6 +1,7 @@
 package com.dailyshare.app.features.family_hub.presentation.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -10,13 +11,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -52,12 +51,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil.compose.AsyncImage
 import com.dailyshare.app.features.family_group.domain.entities.FamilyMember
 import com.dailyshare.app.features.family_hub.domain.entities.HubEntry
 import com.dailyshare.app.features.family_hub.domain.entities.HubEntryType
@@ -67,10 +64,35 @@ import com.dailyshare.app.features.family_hub.presentation.viewmodels.FamilyHubV
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import com.dailyshare.app.ui.components.formatEntryRelative
+import com.dailyshare.app.ui.components.UserAvatar
+import com.dailyshare.app.ui.components.PhotoCarousel
+import com.dailyshare.app.ui.components.AudioStrip
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.Lifecycle
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.material.icons.outlined.TaskAlt
+import androidx.compose.material.icons.outlined.AddBox
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.runtime.saveable.rememberSaveable
 
 @Composable
 fun FamilyHubScreen(
-    onAddTaskOrEntry: () -> Unit = {},
+    onAddEntry: () -> Unit = {},
+    onAddTask: () -> Unit = {},
     onOpenFamilyGroup: () -> Unit = {},
     onEntryClick: (String) -> Unit = {},
     onBack: (() -> Unit)? = null,
@@ -79,8 +101,23 @@ fun FamilyHubScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
+    var showCreateMenu by remember { mutableStateOf(false) }
+
     LaunchedEffect(Unit) {
         viewModel.messages.collect { snackbarHostState.showSnackbar(it) }
+    }
+
+    // Reload when coming back from the editor so new family posts/tasks appear right away.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        var firstResume = true
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                if (firstResume) firstResume = false else viewModel.refresh()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     Scaffold(
@@ -88,13 +125,51 @@ fun FamilyHubScreen(
         containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
             if (state is FamilyHubUiState.Success) {
-                FloatingActionButton(
-                    onClick = onAddTaskOrEntry,
-                    shape = RoundedCornerShape(16.dp),
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = "Agregar")
+                Box {
+                    FloatingActionButton(
+                        onClick = { showCreateMenu = true },
+                        shape = CircleShape,
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = "Crear para la familia")
+                    }
+                    DropdownMenu(expanded = showCreateMenu, onDismissRequest = { showCreateMenu = false }) {
+                        DropdownMenuItem(
+                            text = {
+                                Column {
+                                    Text("Publicación", style = MaterialTheme.typography.titleSmall)
+                                    Text(
+                                        "Foto, audio, texto o recordatorio",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            },
+                            leadingIcon = { Icon(Icons.Outlined.AddBox, contentDescription = null) },
+                            onClick = {
+                                showCreateMenu = false
+                                onAddEntry()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = {
+                                Column {
+                                    Text("Tarea familiar", style = MaterialTheme.typography.titleSmall)
+                                    Text(
+                                        "Asigna un pendiente a alguien",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            },
+                            leadingIcon = { Icon(Icons.Outlined.TaskAlt, contentDescription = null) },
+                            onClick = {
+                                showCreateMenu = false
+                                onAddTask()
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -126,6 +201,7 @@ fun FamilyHubScreen(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun HubContent(
     state: FamilyHubUiState.Success,
@@ -142,6 +218,7 @@ private fun HubContent(
         val prefix = if (d == LocalDate.now()) "Hoy · " else ""
         prefix + d.format(DateTimeFormatter.ofPattern("d MMM", spanishLocale))
     }.getOrElse { state.date }
+    var selectedSection by rememberSaveable { mutableStateOf(HubSection.POSTS) }
 
     LazyColumn(
         contentPadding = PaddingValues(top = 16.dp, bottom = 88.dp),
@@ -170,7 +247,7 @@ private fun HubContent(
                         )
                     }
                 }
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface) {
+                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceVariant) {
                     IconButton(onClick = onOpenFamilyGroup, modifier = Modifier.size(38.dp)) {
                         Icon(Icons.Default.Settings, contentDescription = "Grupo Familiar", modifier = Modifier.size(18.dp))
                     }
@@ -209,34 +286,53 @@ private fun HubContent(
             }
         }
 
-        if (hub.tasks.isNotEmpty()) {
-            items(hub.tasks, key = { it.id }) { task ->
-                TaskCard(task = task, onToggle = { onToggleTask(task, !task.isCompleted) })
-            }
+        stickyHeader(key = "hub_tabs") {
+            HubSectionTabs(
+                selected = selectedSection,
+                postsCount = hub.entries.size,
+                pendingCount = state.pendingTasks.size,
+                onSelect = { selectedSection = it },
+            )
         }
 
-        if (hub.entries.isEmpty()) {
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                ) {
-                    Text(
-                        text = "No hay publicaciones compartidas para este día.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(20.dp)
-                    )
+        when (selectedSection) {
+            HubSection.POSTS -> {
+                if (hub.entries.isEmpty()) {
+                    item { EmptyHint("No hay publicaciones compartidas para este día.") }
+                } else {
+                    items(hub.entries, key = { it.id }) { entry ->
+                        HubEntryCard(entry = entry, onClick = { onEntryClick(entry.id) })
+                    }
                 }
             }
-        } else {
-            items(hub.entries, key = { it.id }) { entry ->
-                HubEntryCard(entry = entry, onClick = { onEntryClick(entry.id) })
+            HubSection.TASKS -> {
+                if (hub.tasks.isEmpty()) {
+                    item { EmptyHint("No hay tareas para este día. Crea una con el botón +.") }
+                } else {
+                    if (state.pendingTasks.isEmpty()) {
+                        item { EmptyHint("¡Todo listo! No quedan tareas pendientes.") }
+                    }
+                    items(state.pendingTasks, key = { it.id }) { task ->
+                        TaskCard(task = task, onToggle = { onToggleTask(task, true) })
+                    }
+                    if (state.completedTasks.isNotEmpty()) {
+                        item(key = "completed_header") {
+                            Text(
+                                text = "Completadas (${state.completedTasks.size})",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 6.dp)
+                            )
+                        }
+                        items(state.completedTasks, key = { it.id }) { task ->
+                            TaskCard(task = task, onToggle = { onToggleTask(task, false) })
+                        }
+                    }
+                }
             }
         }
 
-        if (hub.privateHiddenNote) {
+        if (selectedSection == HubSection.POSTS && hub.privateHiddenNote) {
             item {
                 Text(
                     text = "Las entradas privadas de otros miembros permanecen ocultas",
@@ -245,6 +341,58 @@ private fun HubContent(
                 )
             }
         }
+    }
+}
+
+private enum class HubSection { POSTS, TASKS }
+
+/** Instagram-profile-like switch between the family's posts and its to-do list. */
+@Composable
+private fun HubSectionTabs(
+    selected: HubSection,
+    postsCount: Int,
+    pendingCount: Int,
+    onSelect: (HubSection) -> Unit,
+) {
+    Column(modifier = Modifier.background(MaterialTheme.colorScheme.background)) {
+        TabRow(
+            selectedTabIndex = selected.ordinal,
+            containerColor = MaterialTheme.colorScheme.background,
+            contentColor = MaterialTheme.colorScheme.onBackground,
+        ) {
+            Tab(
+                selected = selected == HubSection.POSTS,
+                onClick = { onSelect(HubSection.POSTS) },
+                icon = { Icon(Icons.Outlined.GridView, contentDescription = null) },
+                text = { Text("Publicaciones ($postsCount)") },
+            )
+            Tab(
+                selected = selected == HubSection.TASKS,
+                onClick = { onSelect(HubSection.TASKS) },
+                icon = {
+                    BadgedBox(badge = { if (pendingCount > 0) Badge { Text("$pendingCount") } }) {
+                        Icon(Icons.Outlined.TaskAlt, contentDescription = null)
+                    }
+                },
+                text = { Text("Tareas pendientes") },
+            )
+        }
+    }
+}
+
+@Composable
+private fun EmptyHint(message: String) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+    ) {
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(20.dp)
+        )
     }
 }
 
@@ -268,7 +416,7 @@ private fun MemberAvatarFilterRow(
                         .border(2.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape)
                         .padding(3.dp)
                         .clip(CircleShape)
-                        .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface),
+                        .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -293,7 +441,7 @@ private fun MemberAvatarFilterRow(
                         .size(54.dp)
                         .clip(CircleShape)
                         .border(2.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape)
-                        .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface),
+                        .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -320,7 +468,7 @@ private fun TaskCard(task: HubTask, onToggle: () -> Unit) {
             .fillMaxWidth()
             .clickable(onClick = onToggle),
         shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Row(
@@ -385,85 +533,88 @@ private fun HubEntryCard(entry: HubEntry, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.background)
     ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (entry.type == HubEntryType.PHOTO && entry.mediaUrl != null) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(4f / 3f)
-                        .clip(RoundedCornerShape(14.dp))
-                ) {
-                    AsyncImage(
-                        model = entry.mediaUrl,
-                        contentDescription = entry.title,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.matchParentSize(),
-                    )
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.background.copy(alpha = 0.9f),
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(10.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(
-                                imageVector = if (entry.isPrivate) Icons.Default.Lock else Icons.Default.People,
-                                contentDescription = null,
-                                modifier = Modifier.size(13.dp)
-                            )
-                            Text(
-                                text = if (entry.isPrivate) "Solo yo" else "Familia",
-                                style = MaterialTheme.typography.labelSmall
-                            )
-                        }
-                    }
+        // Header: author avatar, name, place and time
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            UserAvatar(name = entry.author.displayName, size = 32.dp, showRing = true)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(entry.author.displayName, style = MaterialTheme.typography.titleSmall)
+                entry.location?.name?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 1)
                 }
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Icon(
+                imageVector = if (entry.isPrivate) Icons.Default.Lock else Icons.Default.People,
+                contentDescription = if (entry.isPrivate) "Solo yo" else "Familia",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp)
+            )
+        }
+
+        // Media: photos (also for audio posts) + voice note
+        val photos = entry.photoUrls.ifEmpty {
+            if (entry.type == HubEntryType.PHOTO) listOfNotNull(entry.mediaUrl) else emptyList()
+        }
+        when {
+            photos.isNotEmpty() -> {
+                PhotoCarousel(urls = photos, contentDescription = entry.title)
+                if (entry.hasAudio) {
+                    AudioStrip(
+                        durationSeconds = entry.audioDurationSeconds ?: 0,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                    )
+                }
+            }
+            entry.hasAudio -> AudioStrip(durationSeconds = entry.audioDurationSeconds ?: 0, fullBleed = true)
+            entry.type == HubEntryType.REMINDER -> Row(
+                modifier = Modifier
+                    .padding(horizontal = 12.dp)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    if (entry.type == HubEntryType.REMINDER) {
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            modifier = Modifier.size(34.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.Alarm, contentDescription = null, modifier = Modifier.size(18.dp))
-                            }
-                        }
-                    }
-                    Column {
-                        Text(entry.author.displayName, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        entry.title?.let { Text(it, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold) }
-                    }
-                }
-                entry.occurredAt?.let {
-                    Text(
-                        text = it.substringAfter("T", "").take(5),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                Icon(Icons.Default.Alarm, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Text("Recordatorio", style = MaterialTheme.typography.titleSmall)
             }
-            entry.location?.name?.let {
-                Text("📍 $it", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+
+        // Caption + time
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Text(
+                text = buildAnnotatedString {
+                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(entry.author.displayName) }
+                    entry.title?.takeIf { it.isNotBlank() }?.let {
+                        append("  ")
+                        withStyle(SpanStyle(fontWeight = FontWeight.Medium)) { append(it) }
+                    }
+                    entry.content?.takeIf { it.isNotBlank() }?.let {
+                        append(" — ")
+                        append(it)
+                    }
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
+            )
+            entry.occurredAt?.let {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = formatEntryRelative(it).uppercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }

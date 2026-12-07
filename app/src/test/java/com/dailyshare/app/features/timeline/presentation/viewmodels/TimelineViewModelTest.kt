@@ -4,6 +4,7 @@ import com.dailyshare.app.core.hardware.notifications.domain.FcmTokenRepository
 import com.dailyshare.app.core.hardware.notifications.domain.usecases.UnregisterFcmTokenUseCase
 import com.dailyshare.app.features.auth.domain.entities.UserSession
 import com.dailyshare.app.features.auth.domain.repositories.AuthRepository
+import com.dailyshare.app.features.auth.domain.usecases.GetCurrentUserNameUseCase
 import com.dailyshare.app.features.auth.domain.usecases.LogoutUseCase
 import com.dailyshare.app.features.timeline.domain.entities.EntryType
 import com.dailyshare.app.features.timeline.domain.entities.TimelineEntry
@@ -87,7 +88,8 @@ class TimelineViewModelTest {
         val vm = TimelineViewModel(
             getTimelineEntriesUseCase = GetTimelineEntriesUseCase(repo),
             clearTimelineCacheUseCase = ClearTimelineCacheUseCase(repo),
-            logoutUseCase = LogoutUseCase(authRepo, UnregisterFcmTokenUseCase(fcmRepo))
+            logoutUseCase = LogoutUseCase(authRepo, UnregisterFcmTokenUseCase(fcmRepo)),
+            getCurrentUserNameUseCase = GetCurrentUserNameUseCase(authRepo)
         )
 
         assertEquals(1, vm.uiState.value.entries.size)
@@ -106,7 +108,8 @@ class TimelineViewModelTest {
         val vm = TimelineViewModel(
             getTimelineEntriesUseCase = GetTimelineEntriesUseCase(repo),
             clearTimelineCacheUseCase = ClearTimelineCacheUseCase(repo),
-            logoutUseCase = LogoutUseCase(authRepo, UnregisterFcmTokenUseCase(fcmRepo))
+            logoutUseCase = LogoutUseCase(authRepo, UnregisterFcmTokenUseCase(fcmRepo)),
+            getCurrentUserNameUseCase = GetCurrentUserNameUseCase(authRepo)
         )
 
         var completed = false
@@ -126,7 +129,8 @@ class TimelineViewModelTest {
         val vm = TimelineViewModel(
             getTimelineEntriesUseCase = GetTimelineEntriesUseCase(repo),
             clearTimelineCacheUseCase = ClearTimelineCacheUseCase(repo),
-            logoutUseCase = LogoutUseCase(authRepo, UnregisterFcmTokenUseCase(fcmRepo))
+            logoutUseCase = LogoutUseCase(authRepo, UnregisterFcmTokenUseCase(fcmRepo)),
+            getCurrentUserNameUseCase = GetCurrentUserNameUseCase(authRepo)
         )
 
         assertEquals("Sin conexión", vm.uiState.value.errorMessage)

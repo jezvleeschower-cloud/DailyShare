@@ -51,6 +51,11 @@ class FamilyHubViewModel @Inject constructor(
 
     fun retry() = load()
 
+    /** Reloads the visible day (e.g. after coming back from publishing). */
+    fun refresh() {
+        if (_uiState.value is FamilyHubUiState.Success) refreshHub() else load()
+    }
+
     fun onSelectMember(memberId: String?) {
         updateSuccess { it.copy(selectedMemberId = memberId) }
         refreshHub()
@@ -124,6 +129,6 @@ class FamilyHubViewModel @Inject constructor(
     companion object {
         const val FAMILY_ID_ARG = "familyId"
         private const val DATE_PATTERN = "yyyy-MM-dd"
-        private const val GENERIC_ERROR = "Something went wrong"
+        private const val GENERIC_ERROR = "Algo salió mal. Inténtalo de nuevo."
     }
 }

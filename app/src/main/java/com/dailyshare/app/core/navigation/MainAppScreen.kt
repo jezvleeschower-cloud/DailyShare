@@ -22,6 +22,7 @@ import com.dailyshare.app.core.hardware.permissions.PermissionSettingsDialog
 import com.dailyshare.app.core.hardware.permissions.hasPermission
 import com.dailyshare.app.core.hardware.permissions.isPermanentlyDenied
 import com.dailyshare.app.core.hardware.permissions.openAppSettings
+import androidx.compose.foundation.layout.consumeWindowInsets
 
 private val mainTabRoutes = setOf(
     Screen.Timeline.route,
@@ -105,7 +106,11 @@ fun MainAppScreen(
         AppNavHost(
             navController = navController,
             startDestination = sessionViewModel.startDestination,
-            modifier = Modifier.padding(innerPadding)
+            // consumeWindowInsets stops nested Scaffolds (editor, group) from adding
+            // the status/navigation bar padding a second time.
+            modifier = Modifier
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
         )
     }
 }

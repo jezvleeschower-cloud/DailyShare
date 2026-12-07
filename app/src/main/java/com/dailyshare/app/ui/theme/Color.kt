@@ -1,14 +1,36 @@
 package com.dailyshare.app.ui.theme
 
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
-val CreamBackground = Color(0xFFFAF8F5)
-val WarmSurface = Color(0xFFF2ECE4)
-val WarmSurfaceVariant = Color(0xFFE7DFD5)
-val EspressoPrimary = Color(0xFF4A3525)
-val EspressoOnPrimary = Color(0xFFFFFFFF)
-val TaupeSecondary = Color(0xFF7A6858)
-val MutedText = Color(0xFF9E8D7D)
-val InkText = Color(0xFF2B2118)
-val OutlineWarm = Color(0xFFDCD2C6)
-val AccentRed = Color(0xFFB33A3A)
+// Brand action (Instagram-like blue)
+val ActionBlue = Color(0xFF0095F6)
+val ActionBlueDark = Color(0xFF0A84E8)
+val ErrorRed = Color(0xFFED4956)
+
+// Light neutrals
+val LightBackground = Color(0xFFFFFFFF)
+val LightSurfaceVariant = Color(0xFFEFEFEF)
+val LightSurfaceSubtle = Color(0xFFFAFAFA)
+val LightInk = Color(0xFF000000)
+val LightSecondaryText = Color(0xFF737373)
+val LightOutline = Color(0xFFDBDBDB)
+
+// Dark neutrals
+val DarkBackground = Color(0xFF000000)
+val DarkSurface = Color(0xFF121212)
+val DarkSurfaceVariant = Color(0xFF262626)
+val DarkInk = Color(0xFFF5F5F5)
+val DarkSecondaryText = Color(0xFFA8A8A8)
+val DarkOutline = Color(0xFF363636)
+
+// Story ring gradient colors (yellow → orange → pink → purple → blue)
+val StoryYellow = Color(0xFFFEDA75)
+val StoryOrange = Color(0xFFFA7E1E)
+val StoryPink = Color(0xFFD62976)
+val StoryPurple = Color(0xFF962FBF)
+val StoryBlue = Color(0xFF4F5BD5)
+
+val StoryGradient: Brush = Brush.linearGradient(
+    colors = listOf(StoryYellow, StoryOrange, StoryPink, StoryPurple, StoryBlue)
+)

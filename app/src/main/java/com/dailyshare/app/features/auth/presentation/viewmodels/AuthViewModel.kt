@@ -31,6 +31,9 @@ class AuthViewModel @Inject constructor(
     fun togglePasswordVisibility() = _uiState.update { it.copy(isPasswordVisible = !it.isPasswordVisible) }
     fun toggleAcceptedTerms(checked: Boolean) = _uiState.update { it.copy(acceptedTerms = checked, errorMessage = null) }
 
+    /** Called by the screen right after it navigates, so returning with "back" doesn't re-trigger it. */
+    fun onAuthNavigationHandled() = _uiState.update { it.copy(authNavigationHandled = true) }
+
     fun signIn() {
         val current = _uiState.value
         executeAuthAction { signInUseCase(current.email, current.password) }

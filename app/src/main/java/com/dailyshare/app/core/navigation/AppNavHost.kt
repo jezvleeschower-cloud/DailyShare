@@ -133,14 +133,18 @@ fun AppNavHost(
         }
         composable(Screen.FamilyHub.route) {
             FamilyHubScreen(
-                onAddTaskOrEntry = { navController.navigate(Screen.EntryEditor.createRoute(isTask = true)) },
-                onOpenFamilyGroup = { navController.navigate(Screen.FamilyGroup.route) },
+                onAddEntry = { navController.navigate(Screen.EntryEditor.createRoute(isTask = false, shared = true)) },
+                onAddTask = { navController.navigate(Screen.EntryEditor.createRoute(isTask = true, shared = true)) },
+                onOpenFamilyGroup = {
+                    navController.navigate(Screen.FamilyGroup.route) { launchSingleTop = true }
+                },
                 onEntryClick = { entryId -> navController.navigate(Screen.EntryDetail.createRoute(entryId)) }
             )
         }
         composable(Screen.FamilyGroup.route) {
+            // Group is a bottom tab (and the root screen for admins): no back arrow,
+            // popping it could leave an empty back stack.
             FamilyGroupScreen(
-                onBack = { navController.popBackStack() },
                 onOpenContact = { navController.navigate(Screen.Contact.route) },
                 onLoggedOut = {
                     navController.navigate(Screen.Welcome.route) {
@@ -156,11 +160,16 @@ fun AppNavHost(
         }
         composable(
             route = Screen.EntryEditor.route,
-            arguments = listOf(navArgument("isTask") { type = NavType.BoolType; defaultValue = false })
+            arguments = listOf(
+                navArgument("isTask") { type = NavType.BoolType; defaultValue = false },
+                navArgument("shared") { type = NavType.BoolType; defaultValue = false }
+            )
         ) { backStackEntry ->
             val isTask = backStackEntry.arguments?.getBoolean("isTask") ?: false
+            val shared = backStackEntry.arguments?.getBoolean("shared") ?: false
             EntryEditorScreen(
                 isTaskMode = isTask,
+                shareWithFamily = shared,
                 onBack = { navController.popBackStack() },
                 onSaved = { navController.popBackStack() }
             )

@@ -13,21 +13,43 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.dailyshare.app.MainActivity
+import com.dailyshare.app.core.navigation.Screen
 
 object ReminderNotifications {
     private const val CHANNEL_ID = "reminders"
-    private const val PUSH_CHANNEL_ID = "family_updates"
+    private const val CHANNEL_NAME = "Recordatorios"
+    // Must match default_notification_channel_id in the manifest (used by FCM in background).
+    const val PUSH_CHANNEL_ID = "family_updates"
+    private const val PUSH_CHANNEL_NAME = "Novedades familiares"
     const val EXTRA_TARGET_ROUTE = "extra_target_route"
+
+    /**
+     * Creates both channels at app start. Before, they were only created when the first
+     * notification was shown, so background FCM pushes fell into a generic "Misc" channel.
+     */
+    fun createChannels(context: Context) {
+        ensureChannel(context, CHANNEL_ID, CHANNEL_NAME)
+        ensureChannel(context, PUSH_CHANNEL_ID, PUSH_CHANNEL_NAME)
+    }
+
+    /** Screen a push should open, from its data payload (entry_id / task_id / family_id). */
+    fun routeForPushData(data: Map<String, String?>): String? {
+        val entryId = data["entry_id"]
+        if (!entryId.isNullOrBlank()) return Screen.EntryDetail.createRoute(entryId)
+        if (!data["task_id"].isNullOrBlank() || !data["family_id"].isNullOrBlank()) return Screen.FamilyHub.route
+        return null
+    }
 
     fun show(context: Context, id: String, title: String) {
         displayNotification(
             context = context,
             channelId = CHANNEL_ID,
-            channelName = "Recordatorios",
+            channelName = CHANNEL_NAME,
             id = id,
             title = title.ifBlank { "Recordatorio de DailyShare" },
-            body = null,
-            targetRoute = null,
+            body = "Toca para ver tu recordatorio",
+            // The reminder id is the entry id: tapping opens that post.
+            targetRoute = Screen.EntryDetail.createRoute(id),
         )
     }
 
@@ -41,7 +63,7 @@ object ReminderNotifications {
         displayNotification(
             context = context,
             channelId = PUSH_CHANNEL_ID,
-            channelName = "Novedades familiares",
+            channelName = PUSH_CHANNEL_NAME,
             id = id,
             title = title.ifBlank { "DailyShare" },
             body = body.ifBlank { null },
