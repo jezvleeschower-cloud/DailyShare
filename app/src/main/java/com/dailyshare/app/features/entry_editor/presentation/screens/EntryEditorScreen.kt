@@ -1,8 +1,6 @@
 package com.dailyshare.app.features.entry_editor.presentation.screens
 
 import android.Manifest
-import android.content.Context
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -73,15 +71,16 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
-import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import com.dailyshare.app.core.hardware.permissions.PermissionSettingsDialog
+import com.dailyshare.app.core.hardware.permissions.hasPermission
+import com.dailyshare.app.core.hardware.permissions.isPermanentlyDenied
+import com.dailyshare.app.core.hardware.permissions.openAppSettings
 import com.dailyshare.app.features.entry_editor.domain.entities.EntryType
 import com.dailyshare.app.features.entry_editor.presentation.viewmodels.EntryEditorEvent
 import com.dailyshare.app.features.entry_editor.presentation.viewmodels.EntryEditorViewModel
-import java.io.File
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -97,6 +96,7 @@ fun EntryEditorScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     var pendingPhotoUri by rememberSaveable { mutableStateOf<Uri?>(null) }
+    var permissionDialogMessage by rememberSaveable { mutableStateOf<String?>(null) }
 
     LaunchedEffect(isTaskMode) { viewModel.initMode(isTaskMode) }
     LaunchedEffect(Unit) {
@@ -116,7 +116,7 @@ fun EntryEditorScreen(
     }
 
     val launchCamera: () -> Unit = {
-        val uri = createPhotoUri(context)
+        val uri = Uri.parse(viewModel.createPhotoOutputUri())
         pendingPhotoUri = uri
         takePictureLauncher.launch(uri)
     }
@@ -126,6 +126,8 @@ fun EntryEditorScreen(
     ) { grants ->
         if (grants[Manifest.permission.CAMERA] == true) {
             launchCamera()
+        } else if (context.isPermanentlyDenied(Manifest.permission.CAMERA)) {
+            permissionDialogMessage = "El permiso de cámara fue denegado permanentemente. Habilítalo en Ajustes para capturar fotos."
         } else {
             viewModel.showMessage("Se requiere permiso de cámara para tomar una foto")
         }
@@ -134,17 +136,28 @@ fun EntryEditorScreen(
     val recordPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (granted) viewModel.onToggleRecording()
-        else viewModel.showMessage("Se requiere permiso de micrófono para grabar")
+        if (granted) {
+            viewModel.onToggleRecording()
+        } else if (context.isPermanentlyDenied(Manifest.permission.RECORD_AUDIO)) {
+            permissionDialogMessage = "El permiso de micrófono fue denegado permanentemente. Habilítalo en Ajustes para grabar notas de voz."
+        } else {
+            viewModel.showMessage("Se requiere permiso de micrófono para grabar")
+        }
     }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { }
+    ) { granted ->
+        if (!granted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            context.isPermanentlyDenied(Manifest.permission.POST_NOTIFICATIONS)
+        ) {
+            permissionDialogMessage = "El permiso de notificaciones fue denegado permanentemente. Habilítalo en Ajustes para recibir recordatorios."
+        }
+    }
 
     val onTriggerCamera: () -> Unit = {
-        if (hasPermission(context, Manifest.permission.CAMERA) &&
-            hasPermission(context, Manifest.permission.ACCESS_FINE_LOCATION)
+        if (context.hasPermission(Manifest.permission.CAMERA) &&
+            context.hasPermission(Manifest.permission.ACCESS_FINE_LOCATION)
         ) {
             launchCamera()
         } else {
@@ -155,11 +168,23 @@ fun EntryEditorScreen(
     }
 
     val onTriggerRecord: () -> Unit = {
-        if (state.isRecording || hasPermission(context, Manifest.permission.RECORD_AUDIO)) {
+        if (state.isRecording || context.hasPermission(Manifest.permission.RECORD_AUDIO)) {
             viewModel.onToggleRecording()
         } else {
             recordPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
         }
+    }
+
+    permissionDialogMessage?.let { dialogMsg ->
+        PermissionSettingsDialog(
+            title = "Permiso necesario",
+            message = dialogMsg,
+            onDismiss = { permissionDialogMessage = null },
+            onOpenSettings = {
+                permissionDialogMessage = null
+                context.openAppSettings()
+            }
+        )
     }
 
     Scaffold(
@@ -686,13 +711,4 @@ private fun DockIcon(icon: ImageVector, label: String, selected: Boolean, onClic
             )
         }
     }
-}
-
-private fun hasPermission(context: Context, permission: String): Boolean =
-    ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
-
-private fun createPhotoUri(context: Context): Uri {
-    val dir = File(context.cacheDir, "photos").apply { mkdirs() }
-    val file = File(dir, "IMG_${System.currentTimeMillis()}.jpg")
-    return FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
 }

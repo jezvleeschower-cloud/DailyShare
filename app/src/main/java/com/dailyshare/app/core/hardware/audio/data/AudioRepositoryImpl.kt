@@ -127,6 +127,21 @@ class AudioRepositoryImpl @Inject constructor(
         releasePlayer()
     }
 
+    override fun releaseSync() {
+        releasePlayer()
+        amplitudeJob?.cancel()
+        amplitudeJob = null
+        val activeRecorder = recorder
+        val file = outputFile
+        recorder = null
+        outputFile = null
+        if (activeRecorder != null) {
+            runCatching { activeRecorder.stop() }
+            runCatching { activeRecorder.release() }
+        }
+        file?.delete()
+    }
+
     private fun releasePlayer() {
         player?.release()
         player = null

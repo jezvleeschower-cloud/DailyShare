@@ -10,4 +10,5 @@ interface AudioRepository {
     suspend fun playAudio(uri: String): Result<Unit>
     suspend fun stopPlayback(): Result<Unit>
     fun stopPlaybackSync()
+    fun releaseSync()
 }

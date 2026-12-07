@@ -7,13 +7,15 @@ import java.time.OffsetDateTime
 import javax.inject.Inject
 
 class CameraRepositoryImpl @Inject constructor(
+    private val dataSource: CameraDataSource,
     private val gpsRepository: GpsRepository
 ) : CameraRepository {
-    override suspend fun capturePhotoWithLocation(): Result<PhotoCaptureModel> = runCatching {
+    override fun createPhotoOutputUri(): String = dataSource.createPhotoOutputUri()
+
+    override suspend fun capturePhotoWithLocation(localUri: String): Result<PhotoCaptureModel> = runCatching {
         val location = gpsRepository.getCurrentLocation().getOrNull()
-        // TODO: Conectar con ActivityResultContracts.TakePicture / CameraX
         PhotoCaptureModel(
-            localUri = "",
+            localUri = localUri,
             capturedAtIso = OffsetDateTime.now().toString(),
             location = location
         )
