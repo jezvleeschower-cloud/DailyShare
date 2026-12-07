@@ -1,13 +1,16 @@
 package com.dailyshare.app.features.family_group.data.datasources.remote.models
 
-import com.google.gson.annotations.SerializedName
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class InviteMemberRequest(
-    @SerializedName("email") val email: String,
+    @SerialName("email") val email: String,
 )
 
-// Gson omits null fields, so only the provided field is sent in the PATCH.
+// Json { explicitNulls = false } omits null fields, so only the provided field is sent in PATCH.
+@Serializable
 data class UpdateMemberRequest(
-    @SerializedName("is_sharing_enabled") val isSharingEnabled: Boolean? = null,
-    @SerializedName("role") val role: String? = null,
+    @SerialName("is_sharing_enabled") val isSharingEnabled: Boolean? = null,
+    @SerialName("role") val role: String? = null,
 )

@@ -1,18 +1,22 @@
 package com.dailyshare.app.features.onboarding.data.datasources.remote.models
 
-import com.google.gson.annotations.SerializedName
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class CreateFamilyRequestDto(
     val name: String
 )
 
+@Serializable
 data class JoinFamilyRequestDto(
-    @SerializedName("invite_code") val inviteCode: String
+    @SerialName("invite_code") val inviteCode: String
 )
 
+@Serializable
 data class FamilyResponseDto(
     val id: String,
     val name: String,
-    @SerializedName("my_role") val myRole: String? = null,
-    @SerializedName("invite_code") val inviteCode: String? = null
+    @SerialName("my_role") val myRole: String? = null,
+    @SerialName("invite_code") val inviteCode: String? = null
 )

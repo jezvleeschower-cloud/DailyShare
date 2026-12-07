@@ -1,32 +1,36 @@
 package com.dailyshare.app.features.timeline.data.datasources.remote.models
 
-import com.google.gson.annotations.SerializedName
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class EntryMediaDto(
     val id: String,
-    @SerializedName("media_type") val mediaType: String? = null,
+    @SerialName("media_type") val mediaType: String? = null,
     val url: String? = null,
-    @SerializedName("thumbnail_url") val thumbnailUrl: String? = null,
-    @SerializedName("duration_seconds") val durationSeconds: Int? = null,
+    @SerialName("thumbnail_url") val thumbnailUrl: String? = null,
+    @SerialName("duration_seconds") val durationSeconds: Int? = null,
     val latitude: Double? = null,
     val longitude: Double? = null,
-    @SerializedName("location_name") val locationName: String? = null
+    @SerialName("location_name") val locationName: String? = null
 )
 
+@Serializable
 data class EntryDto(
     val id: String,
-    @SerializedName("entry_type") val entryType: String?,
-    val title: String?,
+    @SerialName("entry_type") val entryType: String? = null,
+    val title: String? = null,
     val content: String? = null,
-    val visibility: String?,
-    @SerializedName("occurred_at") val occurredAt: String?,
+    val visibility: String? = null,
+    @SerialName("occurred_at") val occurredAt: String? = null,
     val media: EntryMediaDto? = null,
-    @SerializedName("media_items") val mediaItems: List<EntryMediaDto>? = null,
-    @SerializedName("is_enabled") val isEnabled: Boolean? = null
+    @SerialName("media_items") val mediaItems: List<EntryMediaDto>? = null,
+    @SerialName("is_enabled") val isEnabled: Boolean? = null
 )
 
+@Serializable
 data class TimelineResponseDto(
     val date: String,
-    @SerializedName("total_entries") val totalEntries: Int,
+    @SerialName("total_entries") val totalEntries: Int,
     val items: List<EntryDto>? = null
 )

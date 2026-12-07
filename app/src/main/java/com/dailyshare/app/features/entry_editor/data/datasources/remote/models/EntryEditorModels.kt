@@ -1,25 +1,28 @@
 package com.dailyshare.app.features.entry_editor.data.datasources.remote.models
 
-import com.google.gson.annotations.SerializedName
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class CreateEntryRequest(
-    @SerializedName("entry_type") val entryType: String,
-    @SerializedName("title") val title: String?,
-    @SerializedName("content") val content: String?,
-    @SerializedName("visibility") val visibility: String,
-    @SerializedName("family_id") val familyId: String?,
-    @SerializedName("occurred_at") val occurredAt: String,
-    @SerializedName("media_id") val mediaId: String?,
-    @SerializedName("media_ids") val mediaIds: List<String>? = null,
-    // PATCH /entries documents is_enabled for reminders; confirm POST accepts it too.
-    @SerializedName("is_enabled") val isEnabled: Boolean?,
+    @SerialName("entry_type") val entryType: String,
+    @SerialName("title") val title: String? = null,
+    @SerialName("content") val content: String? = null,
+    @SerialName("visibility") val visibility: String,
+    @SerialName("family_id") val familyId: String? = null,
+    @SerialName("occurred_at") val occurredAt: String,
+    @SerialName("media_id") val mediaId: String? = null,
+    @SerialName("media_ids") val mediaIds: List<String>? = null,
+    @SerialName("is_enabled") val isEnabled: Boolean? = null,
 )
 
+@Serializable
 data class CreateEntryResponseDto(
-    @SerializedName("id") val id: String?,
+    @SerialName("id") val id: String? = null,
 )
 
+@Serializable
 data class MediaUploadResponseDto(
-    @SerializedName("id") val id: String?,
-    @SerializedName("url") val url: String?,
+    @SerialName("id") val id: String? = null,
+    @SerialName("url") val url: String? = null,
 )

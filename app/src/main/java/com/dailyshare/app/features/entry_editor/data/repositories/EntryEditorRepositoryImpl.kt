@@ -10,10 +10,11 @@ import com.dailyshare.app.features.entry_editor.domain.entities.EntryDraft
 import com.dailyshare.app.features.entry_editor.domain.entities.MediaAttachment
 import com.dailyshare.app.features.entry_editor.domain.entities.UploadedMedia
 import com.dailyshare.app.features.entry_editor.domain.repositories.EntryEditorRepository
-import com.google.gson.Gson
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
@@ -47,7 +48,7 @@ class EntryEditorRepositoryImpl @Inject constructor(
             mediaType = media.kind.toApiValue().asTextPart(),
             durationSeconds = media.durationSeconds?.toString()?.asTextPart(),
             waveformData = media.waveformData.takeIf { it.isNotEmpty() }
-                ?.let { Gson().toJson(it).asTextPart() },
+                ?.let { Json.encodeToString(it).asTextPart() },
             latitude = media.location?.latitude?.toString()?.asTextPart(),
             longitude = media.location?.longitude?.toString()?.asTextPart(),
             locationName = media.location?.locationName?.asTextPart(),

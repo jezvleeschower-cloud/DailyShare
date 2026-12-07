@@ -1,18 +1,21 @@
 package com.dailyshare.app.features.family_group.data.datasources.remote.models
 
-import com.google.gson.annotations.SerializedName
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class FamilyDto(
-    @SerializedName("id") val id: String,
-    @SerializedName("name") val name: String,
-    @SerializedName("my_role") val myRole: String,
-    @SerializedName("members") val members: List<FamilyMemberDto>,
+    @SerialName("id") val id: String,
+    @SerialName("name") val name: String,
+    @SerialName("my_role") val myRole: String,
+    @SerialName("members") val members: List<FamilyMemberDto> = emptyList(),
 )
 
+@Serializable
 data class FamilyMemberDto(
-    @SerializedName("user_id") val userId: String,
-    @SerializedName("display_name") val displayName: String,
-    @SerializedName("role") val role: String,
-    @SerializedName("pending_tasks_count") val pendingTasksCount: Int,
-    @SerializedName("is_sharing_enabled") val isSharingEnabled: Boolean,
+    @SerialName("user_id") val userId: String,
+    @SerialName("display_name") val displayName: String,
+    @SerialName("role") val role: String,
+    @SerialName("pending_tasks_count") val pendingTasksCount: Int = 0,
+    @SerialName("is_sharing_enabled") val isSharingEnabled: Boolean = true,
 )

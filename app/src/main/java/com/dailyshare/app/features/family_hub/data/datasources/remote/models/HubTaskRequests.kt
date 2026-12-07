@@ -1,15 +1,18 @@
 package com.dailyshare.app.features.family_hub.data.datasources.remote.models
 
-import com.google.gson.annotations.SerializedName
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class CreateTaskRequest(
-    @SerializedName("title") val title: String,
-    @SerializedName("assigned_to_user_id") val assignedToUserId: String,
-    @SerializedName("due_at") val dueAt: String? = null,
+    @SerialName("title") val title: String,
+    @SerialName("assigned_to_user_id") val assignedToUserId: String,
+    @SerialName("due_at") val dueAt: String? = null,
 )
 
-// Gson omits null fields, so only the provided field is sent in the PATCH.
+// Json { explicitNulls = false } omits null fields, so only the provided field is sent in PATCH.
+@Serializable
 data class UpdateTaskRequest(
-    @SerializedName("is_completed") val isCompleted: Boolean? = null,
-    @SerializedName("assigned_to_user_id") val assignedToUserId: String? = null,
+    @SerialName("is_completed") val isCompleted: Boolean? = null,
+    @SerialName("assigned_to_user_id") val assignedToUserId: String? = null,
 )

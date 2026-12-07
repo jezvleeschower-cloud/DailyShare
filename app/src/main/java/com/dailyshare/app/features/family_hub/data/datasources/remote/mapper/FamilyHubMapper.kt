@@ -29,7 +29,7 @@ fun HubUserDto.toDomain() = HubUser(id = id, displayName = displayName)
 fun HubTaskDto.toDomain() = HubTask(
     id = id,
     title = title,
-    assignedTo = assignedTo.toDomain(),
+    assignedTo = assignedTo?.toDomain() ?: HubUser(id = "", displayName = "Sin asignar"),
     dueAt = dueAt,
     isCompleted = isCompleted ?: false,
 )
