@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.SupportAgent
@@ -65,11 +66,13 @@ import com.dailyshare.app.features.family_group.presentation.viewmodels.FamilyGr
 fun FamilyGroupScreen(
     onBack: () -> Unit,
     onOpenContact: () -> Unit = {},
+    onLoggedOut: () -> Unit = {},
     viewModel: FamilyGroupViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     var showInviteDialog by rememberSaveable { mutableStateOf(false) }
+    var showLogoutDialog by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.messages.collect { snackbarHostState.showSnackbar(it) }
@@ -103,9 +106,16 @@ fun FamilyGroupScreen(
                     }
                     Text("Grupo Familiar", style = MaterialTheme.typography.headlineSmall)
                 }
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface) {
-                    IconButton(onClick = onOpenContact, modifier = Modifier.size(38.dp)) {
-                        Icon(Icons.Default.SupportAgent, contentDescription = "Contacto", modifier = Modifier.size(18.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface) {
+                        IconButton(onClick = onOpenContact, modifier = Modifier.size(38.dp)) {
+                            Icon(Icons.Default.SupportAgent, contentDescription = "Contacto", modifier = Modifier.size(18.dp))
+                        }
+                    }
+                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface) {
+                        IconButton(onClick = { showLogoutDialog = true }, modifier = Modifier.size(38.dp)) {
+                            Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Cerrar sesión", modifier = Modifier.size(18.dp))
+                        }
                     }
                 }
             }
@@ -133,6 +143,27 @@ fun FamilyGroupScreen(
                 viewModel.onInviteMember(email)
                 showInviteDialog = false
             },
+        )
+    }
+
+    if (showLogoutDialog) {
+        AlertDialog(
+            onDismissRequest = { showLogoutDialog = false },
+            title = { Text("¿Cerrar sesión?") },
+            text = { Text("Se cerrará tu sesión actual en este dispositivo.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showLogoutDialog = false
+                    viewModel.logout(onLoggedOut)
+                }) {
+                    Text("Cerrar sesión")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLogoutDialog = false }) {
+                    Text("Cancelar")
+                }
+            }
         )
     }
 }

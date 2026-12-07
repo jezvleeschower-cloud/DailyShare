@@ -36,7 +36,7 @@ import com.dailyshare.app.features.auth.presentation.viewmodels.AuthViewModel
 @Composable
 fun SignInScreen(
     onBack: () -> Unit,
-    onSignedIn: () -> Unit,
+    onSignedIn: (String?) -> Unit,
     onJoinWithCode: () -> Unit,
     onCreateAccount: () -> Unit,
     viewModel: AuthViewModel = hiltViewModel()
@@ -44,7 +44,7 @@ fun SignInScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(state.isAuthenticated) {
-        if (state.isAuthenticated) onSignedIn()
+        if (state.isAuthenticated) onSignedIn(state.session?.role)
     }
 
     Column(

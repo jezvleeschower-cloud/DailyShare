@@ -11,7 +11,8 @@ class RegisterUseCase @Inject constructor(
         displayName: String,
         email: String,
         password: String,
-        acceptedTerms: Boolean
+        acceptedTerms: Boolean,
+        role: String = "member"
     ): Result<UserSession> {
         val trimmedName = displayName.trim()
         val trimmedEmail = email.trim()
@@ -30,6 +31,6 @@ class RegisterUseCase @Inject constructor(
         if (!acceptedTerms) {
             return Result.failure(IllegalArgumentException("You must accept the Terms and Privacy Policy."))
         }
-        return repository.register(trimmedEmail, password, trimmedName)
+        return repository.register(trimmedEmail, password, trimmedName, role)
     }
 }

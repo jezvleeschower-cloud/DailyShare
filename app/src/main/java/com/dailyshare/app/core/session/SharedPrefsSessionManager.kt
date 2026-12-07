@@ -33,6 +33,10 @@ class SharedPrefsSessionManager @Inject constructor(
             .apply()
     }
 
+    override fun updateRole(role: String) {
+        prefs.edit().putString(KEY_ROLE, role).apply()
+    }
+
     override fun getToken(): String? = prefs.getString(KEY_TOKEN, null)
 
     override fun getUserId(): String? = prefs.getString(KEY_USER_ID, null)

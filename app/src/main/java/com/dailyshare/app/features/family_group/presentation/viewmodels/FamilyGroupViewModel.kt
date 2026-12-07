@@ -3,6 +3,7 @@ package com.dailyshare.app.features.family_group.presentation.viewmodels
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dailyshare.app.features.auth.domain.usecases.LogoutUseCase
 import com.dailyshare.app.features.family_group.domain.entities.FamilyMember
 import com.dailyshare.app.features.family_group.domain.entities.FamilyRole
 import com.dailyshare.app.features.family_group.domain.usecases.ChangeMemberRoleUseCase
@@ -10,6 +11,7 @@ import com.dailyshare.app.features.family_group.domain.usecases.GetActiveFamilyI
 import com.dailyshare.app.features.family_group.domain.usecases.GetFamilyUseCase
 import com.dailyshare.app.features.family_group.domain.usecases.InviteMemberUseCase
 import com.dailyshare.app.features.family_group.domain.usecases.ToggleMemberSharingUseCase
+import com.dailyshare.app.features.timeline.domain.usecases.ClearTimelineCacheUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +30,8 @@ class FamilyGroupViewModel @Inject constructor(
     private val inviteMember: InviteMemberUseCase,
     private val toggleMemberSharing: ToggleMemberSharingUseCase,
     private val changeMemberRole: ChangeMemberRoleUseCase,
+    private val clearTimelineCache: ClearTimelineCacheUseCase,
+    private val logoutUseCase: LogoutUseCase,
 ) : ViewModel() {
 
     // The tab routes carry no argument, so fall back to the user's active family.
@@ -86,6 +90,14 @@ class FamilyGroupViewModel @Inject constructor(
                 onSuccess = { loadFamily(showLoading = false) },
                 onFailure = { _messages.emit(it.message ?: GENERIC_ERROR) },
             )
+        }
+    }
+
+    fun logout(onComplete: () -> Unit) {
+        viewModelScope.launch {
+            clearTimelineCache()
+            logoutUseCase()
+            onComplete()
         }
     }
 

@@ -2,8 +2,13 @@ package com.dailyshare.app.features.entry_editor.presentation.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.dailyshare.app.core.hardware.audio.domain.AudioRepository
-import com.dailyshare.app.core.hardware.gps.domain.GpsRepository
+import com.dailyshare.app.core.hardware.audio.domain.usecases.PlayAudioUseCase
+import com.dailyshare.app.core.hardware.audio.domain.usecases.ReleaseAudioResourcesUseCase
+import com.dailyshare.app.core.hardware.audio.domain.usecases.StartAudioRecordingUseCase
+import com.dailyshare.app.core.hardware.audio.domain.usecases.StopAudioPlaybackUseCase
+import com.dailyshare.app.core.hardware.audio.domain.usecases.StopAudioRecordingUseCase
+import com.dailyshare.app.core.hardware.camera.domain.usecases.CapturePhotoWithLocationUseCase
+import com.dailyshare.app.core.hardware.camera.domain.usecases.CreatePhotoUriUseCase
 import com.dailyshare.app.features.entry_editor.domain.entities.EntryDraft
 import com.dailyshare.app.features.entry_editor.domain.entities.EntryType
 import com.dailyshare.app.features.entry_editor.domain.entities.EntryVisibility
@@ -29,8 +34,13 @@ import javax.inject.Inject
 
 @HiltViewModel
 class EntryEditorViewModel @Inject constructor(
-    private val audioRepository: AudioRepository,
-    private val gpsRepository: GpsRepository,
+    private val createPhotoUri: CreatePhotoUriUseCase,
+    private val capturePhotoWithLocation: CapturePhotoWithLocationUseCase,
+    private val startAudioRecording: StartAudioRecordingUseCase,
+    private val stopAudioRecording: StopAudioRecordingUseCase,
+    private val playAudio: PlayAudioUseCase,
+    private val stopAudioPlayback: StopAudioPlaybackUseCase,
+    private val releaseAudioResources: ReleaseAudioResourcesUseCase,
     private val saveEntry: SaveEntryUseCase,
     private val assignFamilyTask: AssignFamilyTaskUseCase,
     private val getActiveFamilyId: GetActiveFamilyIdUseCase,
@@ -55,6 +65,8 @@ class EntryEditorViewModel @Inject constructor(
         if (isTaskMode) _uiState.update { it.copy(mode = EditorMode.TASK) }
     }
 
+    fun createPhotoOutputUri(): String = createPhotoUri()
+
     fun onModeChange(mode: EditorMode) = _uiState.update { it.copy(mode = mode) }
     fun onTypeChange(type: EntryType) = _uiState.update { it.copy(entryType = type) }
     fun onTitleChange(value: String) = _uiState.update { it.copy(title = value) }
@@ -69,7 +81,7 @@ class EntryEditorViewModel @Inject constructor(
         _events.trySend(EntryEditorEvent.Message(text))
     }
 
-    // The screen launches the system camera; here we attach the GPS location to the photo.
+    // The screen launches the system camera; CameraRepository creates the URI and attaches GPS.
     fun onPhotoCaptured(uri: String) {
         val currentPrimary = _uiState.value.capturedPhotoUri
         if (currentPrimary == null) {
@@ -77,8 +89,15 @@ class EntryEditorViewModel @Inject constructor(
                 it.copy(capturedPhotoUri = uri, photoCapturedAtIso = IsoDateTime.now(), photoLocation = null)
             }
             viewModelScope.launch {
-                val location = gpsRepository.getCurrentLocation().getOrNull()
-                _uiState.update { if (it.capturedPhotoUri == uri) it.copy(photoLocation = location) else it }
+                val capture = capturePhotoWithLocation(uri).getOrNull()
+                _uiState.update {
+                    if (it.capturedPhotoUri == uri) {
+                        it.copy(
+                            photoCapturedAtIso = capture?.capturedAtIso ?: it.photoCapturedAtIso,
+                            photoLocation = capture?.location
+                        )
+                    } else it
+                }
             }
         } else {
             _uiState.update {
@@ -95,11 +114,11 @@ class EntryEditorViewModel @Inject constructor(
         val rec = _uiState.value.recording ?: return
         viewModelScope.launch {
             if (_uiState.value.isPlayingPreview) {
-                audioRepository.stopPlayback()
+                stopAudioPlayback()
                 _uiState.update { it.copy(isPlayingPreview = false) }
             } else {
                 _uiState.update { it.copy(isPlayingPreview = true) }
-                audioRepository.playAudio(rec.localUri)
+                playAudio(rec.localUri)
                     .onFailure {
                         _uiState.update { s -> s.copy(isPlayingPreview = false) }
                         showMessage(it.message ?: GENERIC_ERROR)
@@ -111,7 +130,7 @@ class EntryEditorViewModel @Inject constructor(
     fun onToggleRecording() {
         viewModelScope.launch {
             if (_uiState.value.isRecording) {
-                audioRepository.stopRecording().fold(
+                stopAudioRecording().fold(
                     onSuccess = { rec -> _uiState.update { it.copy(isRecording = false, recording = rec) } },
                     onFailure = {
                         _uiState.update { s -> s.copy(isRecording = false) }
@@ -119,7 +138,7 @@ class EntryEditorViewModel @Inject constructor(
                     },
                 )
             } else {
-                audioRepository.startRecording().fold(
+                startAudioRecording().fold(
                     onSuccess = { _uiState.update { it.copy(isRecording = true, recording = null) } },
                     onFailure = { showMessage(it.message ?: GENERIC_ERROR) },
                 )
@@ -146,9 +165,9 @@ class EntryEditorViewModel @Inject constructor(
 
     private suspend fun saveTask(state: EntryEditorUIState): Result<Unit> {
         val familyId = state.familyId
-            ?: return Result.failure(IllegalStateException("You don't belong to a family group yet"))
+            ?: return Result.failure(IllegalStateException("Aún no perteneces a un grupo familiar"))
         val assigneeId = state.assigneeId
-            ?: return Result.failure(IllegalArgumentException("Choose who the task is for"))
+            ?: return Result.failure(IllegalArgumentException("Elige a quién asignar la tarea"))
         return assignFamilyTask(familyId, state.title, assigneeId, state.taskDueTime)
     }
 
@@ -159,7 +178,7 @@ class EntryEditorViewModel @Inject constructor(
             EntryType.REMINDER -> IsoDateTime.todayAt(state.reminderTime)
             EntryType.PHOTO -> state.photoCapturedAtIso ?: IsoDateTime.now()
             else -> IsoDateTime.now()
-        } ?: return Result.failure(IllegalArgumentException("Invalid reminder time (use HH:mm)"))
+        } ?: return Result.failure(IllegalArgumentException("Hora de recordatorio inválida (usa HH:mm)"))
 
         val media = when (type) {
             EntryType.PHOTO -> state.capturedPhotoUri?.let {
@@ -223,7 +242,12 @@ class EntryEditorViewModel @Inject constructor(
         }
     }
 
+    override fun onCleared() {
+        super.onCleared()
+        releaseAudioResources()
+    }
+
     private companion object {
-        const val GENERIC_ERROR = "Something went wrong"
+        const val GENERIC_ERROR = "Ocurrió un error inesperado"
     }
 }

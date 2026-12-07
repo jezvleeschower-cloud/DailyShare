@@ -3,7 +3,7 @@ package com.dailyshare.app.features.timeline.presentation.viewmodels
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dailyshare.app.features.auth.domain.usecases.LogoutUseCase
-import com.dailyshare.app.features.timeline.domain.repositories.TimelineRepository
+import com.dailyshare.app.features.timeline.domain.usecases.ClearTimelineCacheUseCase
 import com.dailyshare.app.features.timeline.domain.usecases.GetTimelineEntriesUseCase
 import com.dailyshare.app.features.timeline.presentation.screens.TimelineUIState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -17,7 +17,7 @@ import javax.inject.Inject
 @HiltViewModel
 class TimelineViewModel @Inject constructor(
     private val getTimelineEntriesUseCase: GetTimelineEntriesUseCase,
-    private val timelineRepository: TimelineRepository,
+    private val clearTimelineCacheUseCase: ClearTimelineCacheUseCase,
     private val logoutUseCase: LogoutUseCase
 ) : ViewModel() {
 
@@ -35,7 +35,7 @@ class TimelineViewModel @Inject constructor(
 
     fun logout(onComplete: () -> Unit) {
         viewModelScope.launch {
-            timelineRepository.clearLocalCache()
+            clearTimelineCacheUseCase()
             logoutUseCase()
             onComplete()
         }

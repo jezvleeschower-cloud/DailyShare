@@ -19,7 +19,8 @@ class AuthRepositoryImpl @Inject constructor(
             userId = session.userId,
             email = session.email,
             displayName = session.displayName,
-            token = session.accessToken
+            token = session.accessToken,
+            role = session.role
         )
         session
     }
@@ -27,14 +28,16 @@ class AuthRepositoryImpl @Inject constructor(
     override suspend fun register(
         email: String,
         password: String,
-        displayName: String
+        displayName: String,
+        role: String
     ): Result<UserSession> = runCatching {
-        val session = api.register(RegisterRequestDto(email, password, displayName)).toDomain()
+        val session = api.register(RegisterRequestDto(email, password, displayName, role)).toDomain()
         sessionManager.saveSession(
             userId = session.userId,
             email = session.email,
             displayName = session.displayName,
-            token = session.accessToken
+            token = session.accessToken,
+            role = session.role
         )
         session
     }

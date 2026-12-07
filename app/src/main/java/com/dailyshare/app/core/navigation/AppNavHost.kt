@@ -42,8 +42,8 @@ fun AppNavHost(
         composable(Screen.SignIn.route) {
             SignInScreen(
                 onBack = { navController.popBackStack() },
-                onSignedIn = {
-                    navController.navigate(Screen.Timeline.route) {
+                onSignedIn = { role ->
+                    navController.navigate(AppSessionViewModel.destinationForRole(role)) {
                         popUpTo(Screen.Welcome.route) { inclusive = true }
                     }
                 },
@@ -72,6 +72,7 @@ fun AppNavHost(
         ) { backStackEntry ->
             val role = backStackEntry.arguments?.getString("role") ?: AccountRole.FAMILY_ADMIN.name
             CreateAccountScreen(
+                role = role,
                 onBack = { navController.popBackStack() },
                 onAccountCreated = {
                     val nextRoute = if (role == AccountRole.REGULAR_USER.name) {
@@ -88,7 +89,7 @@ fun AppNavHost(
             CreateFamilyScreen(
                 onBack = { navController.popBackStack() },
                 onFamilyCreated = {
-                    navController.navigate(Screen.Timeline.route) {
+                    navController.navigate(Screen.FamilyGroup.route) {
                         popUpTo(Screen.Welcome.route) { inclusive = true }
                     }
                 }
@@ -140,7 +141,12 @@ fun AppNavHost(
         composable(Screen.FamilyGroup.route) {
             FamilyGroupScreen(
                 onBack = { navController.popBackStack() },
-                onOpenContact = { navController.navigate(Screen.Contact.route) }
+                onOpenContact = { navController.navigate(Screen.Contact.route) },
+                onLoggedOut = {
+                    navController.navigate(Screen.Welcome.route) {
+                        popUpTo(0) { inclusive = true }
+                    }
+                }
             )
         }
         composable(Screen.Contact.route) {

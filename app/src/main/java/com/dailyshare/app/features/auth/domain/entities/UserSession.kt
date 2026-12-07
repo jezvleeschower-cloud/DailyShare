@@ -4,5 +4,6 @@ data class UserSession(
     val userId: String,
     val email: String,
     val displayName: String,
-    val accessToken: String
+    val accessToken: String,
+    val role: String = "member"
 )

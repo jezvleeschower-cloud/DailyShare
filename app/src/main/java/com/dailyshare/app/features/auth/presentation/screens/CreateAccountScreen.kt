@@ -34,6 +34,7 @@ import com.dailyshare.app.features.auth.presentation.viewmodels.AuthViewModel
 
 @Composable
 fun CreateAccountScreen(
+    role: String = "FAMILY_ADMIN",
     onBack: () -> Unit,
     onAccountCreated: () -> Unit,
     onSignIn: () -> Unit,
@@ -114,7 +115,7 @@ fun CreateAccountScreen(
         Spacer(modifier = Modifier.weight(1f))
 
         Button(
-            onClick = viewModel::register,
+            onClick = { viewModel.register(role) },
             enabled = !state.isLoading,
             modifier = Modifier
                 .fillMaxWidth()

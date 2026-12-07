@@ -2,6 +2,7 @@ package com.dailyshare.app.features.auth.presentation.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dailyshare.app.core.hardware.notifications.domain.usecases.SyncFcmTokenUseCase
 import com.dailyshare.app.features.auth.domain.entities.UserSession
 import com.dailyshare.app.features.auth.domain.usecases.RegisterUseCase
 import com.dailyshare.app.features.auth.domain.usecases.SignInUseCase
@@ -17,7 +18,8 @@ import javax.inject.Inject
 @HiltViewModel
 class AuthViewModel @Inject constructor(
     private val signInUseCase: SignInUseCase,
-    private val registerUseCase: RegisterUseCase
+    private val registerUseCase: RegisterUseCase,
+    private val syncFcmToken: SyncFcmTokenUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AuthUIState())
@@ -34,14 +36,20 @@ class AuthViewModel @Inject constructor(
         executeAuthAction { signInUseCase(current.email, current.password) }
     }
 
-    fun register() {
+    fun register(role: String = "member") {
         val current = _uiState.value
+        val apiRole = if (role.equals("FAMILY_ADMIN", ignoreCase = true) || role.equals("leader", ignoreCase = true)) {
+            "leader"
+        } else {
+            "member"
+        }
         executeAuthAction {
             registerUseCase(
                 displayName = current.fullName,
                 email = current.email,
                 password = current.password,
-                acceptedTerms = current.acceptedTerms
+                acceptedTerms = current.acceptedTerms,
+                role = apiRole
             )
         }
     }
@@ -53,6 +61,7 @@ class AuthViewModel @Inject constructor(
             action()
                 .onSuccess { session ->
                     _uiState.update { it.copy(isLoading = false, session = session) }
+                    launch { syncFcmToken() }
                 }
                 .onFailure { error ->
                     _uiState.update {

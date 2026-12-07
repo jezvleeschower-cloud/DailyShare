@@ -2,7 +2,10 @@ package com.dailyshare.app.features.timeline.presentation.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.dailyshare.app.core.hardware.audio.domain.AudioRepository
+import com.dailyshare.app.core.hardware.audio.domain.usecases.ObserveAudioPlayingUseCase
+import com.dailyshare.app.core.hardware.audio.domain.usecases.PlayAudioUseCase
+import com.dailyshare.app.core.hardware.audio.domain.usecases.ReleaseAudioResourcesUseCase
+import com.dailyshare.app.core.hardware.audio.domain.usecases.StopAudioPlaybackUseCase
 import com.dailyshare.app.features.timeline.domain.entities.TimelineEntry
 import com.dailyshare.app.features.timeline.domain.usecases.DeleteEntryUseCase
 import com.dailyshare.app.features.timeline.domain.usecases.GetEntryDetailUseCase
@@ -27,7 +30,10 @@ class EntryDetailViewModel @Inject constructor(
     private val getEntryDetailUseCase: GetEntryDetailUseCase,
     private val updateEntryUseCase: UpdateEntryUseCase,
     private val deleteEntryUseCase: DeleteEntryUseCase,
-    private val audioRepository: AudioRepository
+    private val observeAudioPlayingUseCase: ObserveAudioPlayingUseCase,
+    private val playAudioUseCase: PlayAudioUseCase,
+    private val stopAudioPlaybackUseCase: StopAudioPlaybackUseCase,
+    private val releaseAudioResourcesUseCase: ReleaseAudioResourcesUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(EntryDetailUIState())
@@ -35,7 +41,7 @@ class EntryDetailViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            audioRepository.isPlaying.collect { playing ->
+            observeAudioPlayingUseCase().collect { playing ->
                 _uiState.update { it.copy(isPlayingAudio = playing) }
             }
         }
@@ -65,10 +71,10 @@ class EntryDetailViewModel @Inject constructor(
         val url = customUrl ?: entry.mediaItems.firstOrNull { it.mediaType == "audio" }?.url ?: entry.mediaUrl ?: return
         viewModelScope.launch {
             if (_uiState.value.isPlayingAudio) {
-                audioRepository.stopPlayback()
+                stopAudioPlaybackUseCase()
             } else {
                 _uiState.update { it.copy(errorMessage = null) }
-                audioRepository.playAudio(url)
+                playAudioUseCase(url)
                     .onFailure { err ->
                         _uiState.update {
                             it.copy(errorMessage = err.message ?: "No se pudo reproducir el audio.")
@@ -105,6 +111,6 @@ class EntryDetailViewModel @Inject constructor(
 
     override fun onCleared() {
         super.onCleared()
-        audioRepository.stopPlaybackSync()
+        releaseAudioResourcesUseCase()
     }
 }

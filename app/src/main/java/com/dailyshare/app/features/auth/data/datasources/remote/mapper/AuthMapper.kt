@@ -7,5 +7,6 @@ fun AuthResponseDto.toDomain(): UserSession = UserSession(
     userId = user.id,
     email = user.email,
     displayName = user.displayName,
-    accessToken = accessToken
+    accessToken = accessToken,
+    role = user.role ?: "member"
 )
