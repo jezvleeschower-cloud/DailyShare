@@ -87,7 +87,6 @@ private class FakeGroupRepoForEditor : FamilyGroupRepository {
     override suspend fun getActiveFamilyId(): Result<String?> = Result.success("fam-1")
     override suspend fun getFamily(familyId: String): Result<Family> =
         Result.success(Family(familyId, "Familia", FamilyRole.LEADER, emptyList()))
-    override suspend fun inviteMember(familyId: String, email: String): Result<Unit> = Result.success(Unit)
     override suspend fun updateMember(familyId: String, memberUserId: String, isSharingEnabled: Boolean?, role: FamilyRole?): Result<Unit> = Result.success(Unit)
 }
 

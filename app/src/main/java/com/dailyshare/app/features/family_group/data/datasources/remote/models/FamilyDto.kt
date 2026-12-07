@@ -8,6 +8,7 @@ data class FamilyDto(
     @SerialName("id") val id: String,
     @SerialName("name") val name: String,
     @SerialName("my_role") val myRole: String,
+    @SerialName("invite_code") val inviteCode: String? = null,
     @SerialName("members") val members: List<FamilyMemberDto> = emptyList(),
 )
 

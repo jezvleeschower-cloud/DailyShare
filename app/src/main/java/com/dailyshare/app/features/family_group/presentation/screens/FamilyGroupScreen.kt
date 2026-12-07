@@ -1,5 +1,14 @@
 package com.dailyshare.app.features.family_group.presentation.screens
 
+import android.content.Intent
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,7 +37,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -70,6 +78,7 @@ fun FamilyGroupScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     var showInviteDialog by rememberSaveable { mutableStateOf(false) }
+    var memberToPromote by remember { mutableStateOf<FamilyMember?>(null) }
     var showLogoutDialog by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
@@ -121,19 +130,39 @@ fun FamilyGroupScreen(
                     family = current.family,
                     onInviteClick = { showInviteDialog = true },
                     onToggleSharing = viewModel::onToggleSharing,
-                    onChangeRole = viewModel::onChangeRole,
+                    onMakeLeader = { memberToPromote = it },
                 )
             }
         }
     }
 
-    if (showInviteDialog) {
-        InviteMemberDialog(
+    val family = (state as? FamilyGroupUiState.Success)?.family
+    if (showInviteDialog && family != null) {
+        InviteCodeDialog(
+            familyName = family.name,
+            inviteCode = family.inviteCode,
+            onCopied = viewModel::onInviteCodeCopied,
             onDismiss = { showInviteDialog = false },
-            onConfirm = { email ->
-                viewModel.onInviteMember(email)
-                showInviteDialog = false
+        )
+    }
+
+    memberToPromote?.let { member ->
+        AlertDialog(
+            onDismissRequest = { memberToPromote = null },
+            title = { Text("¿Hacer líder a ${member.displayName}?") },
+            text = {
+                Text(
+                    "Podrá invitar personas, cambiar permisos y nombrar líderes. " +
+                        "Un líder no puede volver a ser miembro."
+                )
             },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.onChangeRole(member, FamilyRole.LEADER)
+                    memberToPromote = null
+                }) { Text("Hacer líder") }
+            },
+            dismissButton = { TextButton(onClick = { memberToPromote = null }) { Text("Cancelar") } },
         )
     }
 
@@ -164,7 +193,7 @@ private fun FamilyContent(
     family: Family,
     onInviteClick: () -> Unit,
     onToggleSharing: (FamilyMember, Boolean) -> Unit,
-    onChangeRole: (FamilyMember, FamilyRole) -> Unit,
+    onMakeLeader: (FamilyMember) -> Unit,
 ) {
     LazyColumn(
         contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp)
@@ -185,7 +214,10 @@ private fun FamilyContent(
                 member = member,
                 canEdit = family.isLeader,
                 onToggleSharing = { onToggleSharing(member, it) },
-                onChangeRole = { onChangeRole(member, it) },
+                // Only members can be promoted; there is no way to demote a leader.
+                onMakeLeader = if (family.isLeader && member.role == FamilyRole.MEMBER) {
+                    { onMakeLeader(member) }
+                } else null,
             )
         }
     }
@@ -229,7 +261,7 @@ private fun FamilyProfileHeader(family: Family, onInviteClick: () -> Unit) {
             ) {
                 Icon(Icons.Default.PersonAdd, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.size(6.dp))
-                Text("Invitar miembro", style = MaterialTheme.typography.labelLarge)
+                Text("Invitar con código", style = MaterialTheme.typography.labelLarge)
             }
         }
         Spacer(modifier = Modifier.height(14.dp))
@@ -249,7 +281,7 @@ private fun MemberCard(
     member: FamilyMember,
     canEdit: Boolean,
     onToggleSharing: (Boolean) -> Unit,
-    onChangeRole: (FamilyRole) -> Unit,
+    onMakeLeader: (() -> Unit)?,
 ) {
     var showMenu by remember { mutableStateOf(false) }
 
@@ -296,18 +328,17 @@ private fun MemberCard(
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (canEdit) {
+                if (onMakeLeader != null) {
                     Box {
                         IconButton(onClick = { showMenu = true }) {
                             Icon(Icons.Default.MoreVert, contentDescription = "Opciones")
                         }
                         DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
-                            val newRole = if (member.role == FamilyRole.LEADER) FamilyRole.MEMBER else FamilyRole.LEADER
                             DropdownMenuItem(
-                                text = { Text(if (newRole == FamilyRole.LEADER) "Hacer líder" else "Hacer miembro") },
+                                text = { Text("Hacer líder") },
                                 onClick = {
                                     showMenu = false
-                                    onChangeRole(newRole)
+                                    onMakeLeader()
                                 }
                             )
                         }
@@ -343,29 +374,82 @@ private fun ErrorContent(message: String, onRetry: () -> Unit) {
     }
 }
 
+/** Shows the family's invite code so the leader can copy it or send it by WhatsApp, SMS, etc. */
 @Composable
-private fun InviteMemberDialog(
+private fun InviteCodeDialog(
+    familyName: String,
+    inviteCode: String?,
+    onCopied: () -> Unit,
     onDismiss: () -> Unit,
-    onConfirm: (String) -> Unit,
 ) {
-    var email by rememberSaveable { mutableStateOf("") }
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Invitar miembro") },
+        title = { Text("Invitar a la familia") },
         text = {
-            OutlinedTextField(
-                value = email,
-                onValueChange = { email = it },
-                label = { Text("Correo electrónico") },
-                singleLine = true,
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(email) }, enabled = email.isNotBlank()) {
-                Text("Enviar")
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                if (inviteCode != null) {
+                    Text(
+                        "Comparte este código. La otra persona debe crear su cuenta y elegir " +
+                            "\"Unirme a una familia\".",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = inviteCode,
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 4.sp,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(vertical = 16.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(
+                            onClick = {
+                                clipboard.setText(AnnotatedString(inviteCode))
+                                onCopied()
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.size(6.dp))
+                            Text("Copiar")
+                        }
+                        Button(
+                            onClick = {
+                                val message = "Únete a la familia \"$familyName\" en DailyShare con el código: $inviteCode"
+                                val send = Intent(Intent.ACTION_SEND)
+                                    .setType("text/plain")
+                                    .putExtra(Intent.EXTRA_TEXT, message)
+                                context.startActivity(Intent.createChooser(send, "Compartir código"))
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.size(6.dp))
+                            Text("Compartir")
+                        }
+                    }
+                } else {
+                    Text(
+                        "No encontramos el código de invitación de esta familia. Ábrelo desde " +
+                            "el teléfono donde se creó la familia o pide a otro líder que lo comparta.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Listo") } },
     )
 }

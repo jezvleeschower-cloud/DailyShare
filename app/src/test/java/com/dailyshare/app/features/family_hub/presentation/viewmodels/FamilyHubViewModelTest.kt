@@ -29,7 +29,6 @@ private class FakeFamilyGroupRepoForHub : FamilyGroupRepository {
             members = listOf(FamilyMember("u1", "Elena", FamilyRole.LEADER, 1, true))
         )
     )
-    override suspend fun inviteMember(familyId: String, email: String): Result<Unit> = Result.success(Unit)
     override suspend fun updateMember(familyId: String, memberUserId: String, isSharingEnabled: Boolean?, role: FamilyRole?): Result<Unit> = Result.success(Unit)
 }
 

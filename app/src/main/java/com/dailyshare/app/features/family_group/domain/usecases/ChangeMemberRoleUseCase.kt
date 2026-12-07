@@ -11,9 +11,15 @@ class ChangeMemberRoleUseCase @Inject constructor(
         familyId: String,
         memberUserId: String,
         role: FamilyRole,
-    ): Result<Unit> = repository.updateMember(
-        familyId = familyId,
-        memberUserId = memberUserId,
-        role = role,
-    )
+    ): Result<Unit> {
+        // A leader can't be turned back into a member: the family could end up without a leader.
+        if (role != FamilyRole.LEADER) {
+            return Result.failure(IllegalArgumentException("Un líder no puede volver a ser miembro"))
+        }
+        return repository.updateMember(
+            familyId = familyId,
+            memberUserId = memberUserId,
+            role = role,
+        )
+    }
 }

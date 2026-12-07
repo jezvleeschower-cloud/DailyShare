@@ -24,4 +24,5 @@ fun FamilyDto.toDomain() = Family(
     name = name,
     myRole = myRole.toFamilyRole(),
     members = members.map { it.toDomain() },
+    inviteCode = inviteCode?.takeIf { it.isNotBlank() },
 )
