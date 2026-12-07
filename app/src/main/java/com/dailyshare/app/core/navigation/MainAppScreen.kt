@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.dailyshare.app.core.hardware.permissions.PermissionSettingsDialog
@@ -31,12 +32,11 @@ private val mainTabRoutes = setOf(
 
 @Composable
 fun MainAppScreen(
-    deepLinkRoute: String? = null,
-    onDeepLinkConsumed: () -> Unit = {},
     sessionViewModel: AppSessionViewModel = hiltViewModel()
 ) {
     val navController = rememberNavController()
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
+    val deepLinkRoute by sessionViewModel.pendingDeepLinkRoute.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     var askedNotifications by rememberSaveable { mutableStateOf(false) }
@@ -79,7 +79,7 @@ fun MainAppScreen(
             navController.navigate(route) {
                 launchSingleTop = true
             }
-            onDeepLinkConsumed()
+            sessionViewModel.consumeDeepLinkRoute()
         }
     }
 

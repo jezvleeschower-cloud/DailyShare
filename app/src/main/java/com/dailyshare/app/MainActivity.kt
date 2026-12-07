@@ -5,30 +5,25 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.activity.viewModels
 import com.dailyshare.app.core.hardware.notifications.data.ReminderNotifications
+import com.dailyshare.app.core.navigation.AppSessionViewModel
 import com.dailyshare.app.core.navigation.MainAppScreen
 import com.dailyshare.app.ui.theme.DailyShareTheme
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.flow.MutableStateFlow
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
-    private val pendingDeepLinkRoute = MutableStateFlow<String?>(null)
+    private val sessionViewModel: AppSessionViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        extractDeepLink(intent)
+        forwardDeepLink(intent)
         enableEdgeToEdge()
         setContent {
-            val deepLinkRoute by pendingDeepLinkRoute.collectAsStateWithLifecycle()
             DailyShareTheme {
-                MainAppScreen(
-                    deepLinkRoute = deepLinkRoute,
-                    onDeepLinkConsumed = { pendingDeepLinkRoute.value = null }
-                )
+                MainAppScreen(sessionViewModel = sessionViewModel)
             }
         }
     }
@@ -36,14 +31,12 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        extractDeepLink(intent)
+        forwardDeepLink(intent)
     }
 
-    private fun extractDeepLink(intent: Intent?) {
-        val route = intent?.getStringExtra(ReminderNotifications.EXTRA_TARGET_ROUTE)
-        if (!route.isNullOrBlank()) {
-            pendingDeepLinkRoute.value = route
-            intent.removeExtra(ReminderNotifications.EXTRA_TARGET_ROUTE)
-        }
+    private fun forwardDeepLink(intent: Intent?) {
+        val route = intent?.getStringExtra(ReminderNotifications.EXTRA_TARGET_ROUTE) ?: return
+        sessionViewModel.handleDeepLinkRoute(route)
+        intent.removeExtra(ReminderNotifications.EXTRA_TARGET_ROUTE)
     }
 }
