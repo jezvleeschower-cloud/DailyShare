@@ -22,14 +22,16 @@ private class FakeAuthRepository : AuthRepository {
     override suspend fun register(
         email: String,
         password: String,
-        displayName: String
+        displayName: String,
+        role: String
     ): Result<UserSession> {
         return Result.success(
             UserSession(
                 userId = "u2",
                 email = email,
                 displayName = displayName,
-                accessToken = "token"
+                accessToken = "token",
+                role = role
             )
         )
     }
